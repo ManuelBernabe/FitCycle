@@ -155,6 +155,8 @@ const Strings = {
   Add:      { es: 'Agregar',        en: 'Add',      fr: 'Ajouter' },
   Back:     { es: 'Volver',         en: 'Back',     fr: 'Retour' },
   Logout:   { es: 'Cerrar Sesión',  en: 'Log Out',  fr: 'Déconnexion' },
+  LogoutAllDevices: { es: 'Cerrar sesión en todos los dispositivos', en: 'Log out of all devices', fr: 'Se déconnecter de tous les appareils' },
+  LogoutAllConfirm: { es: '¿Cerrar la sesión en todos tus dispositivos (este incluido)? Tendrás que volver a entrar en cada uno.', en: 'Log out of all your devices (including this one)? You will need to sign in again on each.', fr: 'Vous déconnecter de tous vos appareils (celui-ci compris) ? Il faudra vous reconnecter sur chacun.' },
 
   // === Login ===
   AppName:           { es: 'FitCycle',                                 en: 'FitCycle',                              fr: 'FitCycle' },

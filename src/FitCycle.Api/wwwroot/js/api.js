@@ -206,7 +206,30 @@ async function invalidateCache(pathSubstring) {
   } catch { /* ignore — cache invalidation is best-effort */ }
 }
 
+/**
+ * Real logout: revoke this device's refresh token on the server (best-effort, 3 s max —
+ * offline still logs out locally), then clear local auth.
+ */
+async function logout() {
+  const refreshToken = auth.getRefreshToken();
+  if (refreshToken) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3000);
+      await fetch(`${BASE}/auth/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+    } catch { /* offline — the token just expires on its own */ }
+  }
+  auth.clear();
+}
+
 const api = {
+  logout() { return logout(); },
   get(path)         { return request('GET',    path); },
   post(path, body)  { return request('POST',   path, body); },
   put(path, body)   { return request('PUT',    path, body); },

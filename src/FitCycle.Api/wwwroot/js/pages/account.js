@@ -123,6 +123,7 @@ export function render() {
         <!-- Logout -->
         <div class="account-section">
           <button id="account-logout" class="btn btn-danger btn-block">${t('Logout')}</button>
+          <button id="account-logout-all" class="btn btn-outline btn-block" style="margin-top:8px;color:#dc3545;border-color:#dc3545;">${t('LogoutAllDevices')}</button>
         </div>
 
         <!-- Admin tools (all Superusers) -->
@@ -183,7 +184,18 @@ export async function mount() {
   });
 
   // Logout
-  document.getElementById('account-logout')?.addEventListener('click', () => {
+  document.getElementById('account-logout')?.addEventListener('click', async () => {
+    await api.logout();
+    location.hash = '#login';
+  });
+  document.getElementById('account-logout-all')?.addEventListener('click', async () => {
+    if (!(await showConfirm(t('LogoutAllConfirm')))) return;
+    try {
+      await api.post('/me/logout-all');
+    } catch (err) {
+      showAlert(t('ErrorFmt', err.message || err));
+      return;
+    }
     auth.clear();
     location.hash = '#login';
   });
@@ -625,7 +637,9 @@ async function handlePasswordChange() {
   if (btn) { btn.disabled = true; btn.textContent = t('Updating'); }
 
   try {
-    await api.put('/me/password', { currentPassword, newPassword });
+    const result = await api.put('/me/password', { currentPassword, newPassword });
+    // Changing the password closes every session; the server hands this device a new one.
+    if (result?.accessToken) auth.store(result);
 
     // Clear inputs
     const curPwEl = document.getElementById('current-password');

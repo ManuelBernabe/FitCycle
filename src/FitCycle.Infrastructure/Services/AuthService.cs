@@ -241,7 +241,35 @@ public class AuthService : IAuthService
             throw new ArgumentException("Usuario no encontrado.");
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        // A new password ends every open session (stolen phone, shared device...).
+        _db.RefreshTokens.RemoveRange(_db.RefreshTokens.Where(r => r.UserId == id));
         await _db.SaveChangesAsync();
+    }
+
+    /// <summary>Logout: revokes this device's refresh token. Unknown tokens are ignored.</summary>
+    public async Task RevokeRefreshTokenAsync(string refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken)) return;
+        var hash = HashToken(refreshToken);
+        var stored = await _db.RefreshTokens.FirstOrDefaultAsync(r => r.TokenHash == hash);
+        if (stored is null) return;
+        _db.RefreshTokens.Remove(stored);
+        await _db.SaveChangesAsync();
+    }
+
+    /// <summary>Revokes every session of the user (all devices).</summary>
+    public async Task RevokeAllSessionsAsync(int userId)
+    {
+        _db.RefreshTokens.RemoveRange(_db.RefreshTokens.Where(r => r.UserId == userId));
+        await _db.SaveChangesAsync();
+    }
+
+    /// <summary>Fresh session for an already-authenticated user (e.g. right after changing the password).</summary>
+    public async Task<AuthResponse> IssueTokensAsync(int userId)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive)
+            ?? throw new UnauthorizedAccessException("Usuario no encontrado.");
+        return GenerateTokens(user);
     }
 
     public async Task<AuthResponse> ImpersonateAsync(int userId)

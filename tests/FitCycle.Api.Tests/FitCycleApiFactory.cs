@@ -24,6 +24,7 @@ public class FitCycleApiFactory : WebApplicationFactory<Program>
         Directory.CreateDirectory(_dir);
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={DbPath}");
         builder.UseSetting("Backup:Enabled", "false"); // no background scheduler in tests
+        builder.UseSetting("Security:AuthRequestsPerMinute", "1000");
     }
 
     protected override void Dispose(bool disposing)
