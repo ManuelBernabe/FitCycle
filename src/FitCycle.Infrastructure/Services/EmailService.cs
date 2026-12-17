@@ -120,7 +120,10 @@ public class EmailService : IEmailService
 
     private async Task SendViaResendAsync(string toEmail, string subject, string html, string emailType, EmailAttachment? attachment = null)
     {
-        var from = !string.IsNullOrWhiteSpace(_settings.FromEmail)
+        // Resend only sends from domains you own and verified. A free-mail sender
+        // (gmail.com, hotmail.com...) can never be verified there, so fall back to Resend's
+        // shared test sender, which delivers to the Resend account owner's own address.
+        var from = !string.IsNullOrWhiteSpace(_settings.FromEmail) && !IsFreeMailDomain(_settings.FromEmail)
             ? $"{_settings.FromName} <{_settings.FromEmail}>"
             : $"{_settings.FromName} <onboarding@resend.dev>";
 
@@ -154,6 +157,21 @@ public class EmailService : IEmailService
                 emailType, toEmail, response.StatusCode, responseBody);
             throw new Exception($"Resend API error: {response.StatusCode} — {responseBody}");
         }
+    }
+
+    private static readonly string[] FreeMailDomains =
+    {
+        "gmail.com", "googlemail.com", "hotmail.com", "hotmail.es", "outlook.com", "outlook.es",
+        "live.com", "msn.com", "yahoo.com", "yahoo.es", "icloud.com", "me.com", "mac.com",
+        "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.es",
+    };
+
+    internal static bool IsFreeMailDomain(string email)
+    {
+        var at = email.LastIndexOf('@');
+        if (at < 0) return false;
+        var domain = email[(at + 1)..].Trim();
+        return FreeMailDomains.Any(d => d.Equals(domain, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task SendViaBrevoAsync(string toEmail, string toName, string subject, string html, string emailType, EmailAttachment? attachment = null)

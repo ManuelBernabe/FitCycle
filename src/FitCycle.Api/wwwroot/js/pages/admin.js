@@ -59,7 +59,7 @@ export function render() {
           </div>
           <div id="offsite-box" style="background:var(--card-bg,#f6f4fd);border:1px solid rgba(81,43,212,0.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
             <div style="font-weight:600;font-size:14px;margin-bottom:4px;">&#9729;&#65039; ${t('OffsiteBackups')}</div>
-            <div id="offsite-status" style="font-size:13px;line-height:1.45;color:var(--text-secondary,#666);">${t('Loading')}</div>
+            <div id="offsite-status" style="font-size:13px;line-height:1.45;color:var(--text-secondary,#666);min-width:0;overflow-wrap:anywhere;">${t('Loading')}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
             <button id="offsite-send-btn" class="btn btn-outline btn-block" style="color:#512BD4;border-color:#512BD4;white-space:normal;">&#128231; ${t('SendBackupNow')}</button>
@@ -284,7 +284,7 @@ async function loadOffsiteStatus() {
       lines.push(t('OffsiteLast', fmtDate(s.lastSuccessAt)));
       if (s.lastError) {
         lines.push(t('OffsiteLastAttempt', fmtDate(s.lastAttemptAt)));
-        lines.push(`<span style="color:#dc3545;word-break:break-word;">${escapeHtml(s.lastError)}</span>`);
+        lines.push(`<span style="color:#dc3545;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(s.lastError)}</span>`);
       }
     }
     el.innerHTML = lines.join('<br>');
