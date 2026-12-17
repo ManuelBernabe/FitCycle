@@ -61,9 +61,9 @@ export function render() {
             <div style="font-weight:600;font-size:14px;margin-bottom:4px;">&#9729;&#65039; ${t('OffsiteBackups')}</div>
             <div id="offsite-status" style="font-size:13px;line-height:1.45;color:var(--text-secondary,#666);">${t('Loading')}</div>
           </div>
-          <div style="display:flex;gap:8px;margin-bottom:8px;">
-            <button id="offsite-send-btn" class="btn btn-outline" style="flex:1;min-width:0;color:#512BD4;border-color:#512BD4;">&#128231; ${t('SendBackupNow')}</button>
-            <button id="backup-upload-btn" class="btn btn-outline" style="flex:1;min-width:0;">&#11014;&#65039; ${t('UploadBackup')}</button>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
+            <button id="offsite-send-btn" class="btn btn-outline btn-block" style="color:#512BD4;border-color:#512BD4;white-space:normal;">&#128231; ${t('SendBackupNow')}</button>
+            <button id="backup-upload-btn" class="btn btn-outline btn-block" style="white-space:normal;">&#11014;&#65039; ${t('UploadBackup')}</button>
             <input id="backup-upload-input" type="file" accept=".db,.gz,application/gzip,application/octet-stream" style="display:none;">
           </div>
           <div id="backups-list">
