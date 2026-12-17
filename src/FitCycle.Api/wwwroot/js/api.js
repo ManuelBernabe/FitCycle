@@ -23,17 +23,19 @@ async function request(method, path, body, isRetry = false) {
     const res = await fetch(`${BASE}${path}`, opts);
 
     // On 401 — attempt token refresh (once)
-    if (res.status === 401 && !isRetry) {
-      const refreshed = await tryRefresh();
-      if (refreshed) {
+    // /auth/* 401s (wrong password, bad 2FA code) carry their own message — no refresh.
+    if (res.status === 401 && !isRetry && !/^\/auth\/(login|register|verify-2fa|refresh)/.test(path)) {
+      const outcome = await refreshSession(token);
+      if (outcome === 'ok') {
         return request(method, path, body, true);
       }
-      // If offline, don't clear auth — let offline cache serve data
-      if (!navigator.onLine && method === 'GET') {
+      if (outcome === 'network') {
+        // Couldn't reach the server to refresh (gym Wi-Fi, iOS waking up, Railway
+        // redeploying). That is NOT a reason to log out — keep the session and surface
+        // it as a network error so the offline cache / sync queue take over.
         throw new TypeError('Failed to fetch');
       }
-      auth.clear();
-      location.hash = '#login';
+      sessionExpired();
       throw new Error('Unauthorized');
     }
 
@@ -83,25 +85,54 @@ function isNetworkError(err) {
   return err instanceof TypeError && err.message.includes('fetch');
 }
 
-async function tryRefresh() {
-  const refreshToken = auth.getRefreshToken();
-  if (!refreshToken) return false;
+// Single in-flight refresh shared by every request that hits 401 at the same time.
+// Before this, the workout page (Apple Watch poll every 2.5 s + background loads) fired
+// several refreshes in parallel with the same token once the 60-min access token expired:
+// the first rotated it, the rest got 401 and the app dropped the user to #login mid-set.
+let refreshPromise = null;
 
+/**
+ * Returns 'ok' (new tokens stored), 'network' (server unreachable — keep the session)
+ * or 'rejected' (refresh token really invalid — log out).
+ * `failedToken` is the access token the 401'd request used: if another request already
+ * refreshed in the meantime we just retry with the newer token.
+ */
+async function refreshSession(failedToken) {
+  const current = auth.getAccessToken();
+  if (current && current !== failedToken) return 'ok';
+  if (!refreshPromise) {
+    refreshPromise = doRefresh().finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+async function doRefresh() {
+  const refreshToken = auth.getRefreshToken();
+  if (!refreshToken) return 'rejected';
   try {
     const res = await fetch(`${BASE}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
-
-    if (!res.ok) return false;
-
+    // Only an explicit 400/401 from the server means the token is dead. The SW answers
+    // 503 when offline and Railway answers 502/503 while redeploying — keep the session.
+    if (res.status === 401 || res.status === 400) return 'rejected';
+    if (!res.ok) return 'network';
     const data = await res.json();
     auth.store(data);
-    return true;
+    return 'ok';
   } catch (e) {
-    return false;
+    return 'network';
   }
+}
+
+function sessionExpired() {
+  auth.clear();
+  // Remember where the user was (e.g. mid-workout) so login can send them straight back.
+  const here = location.hash;
+  if (here && !here.startsWith('#login')) sessionStorage.setItem('fc_return_to', here);
+  location.hash = '#login';
 }
 
 async function requestForm(path, formData, isRetry = false) {
@@ -112,10 +143,10 @@ async function requestForm(path, formData, isRetry = false) {
   const res = await fetch(`${BASE}${path}`, { method: 'POST', headers, body: formData });
 
   if (res.status === 401 && !isRetry) {
-    const refreshed = await tryRefresh();
-    if (refreshed) return requestForm(path, formData, true);
-    auth.clear();
-    location.hash = '#login';
+    const outcome = await refreshSession(token);
+    if (outcome === 'ok') return requestForm(path, formData, true);
+    if (outcome === 'network') throw new TypeError('Failed to fetch');
+    sessionExpired();
     throw new Error('Unauthorized');
   }
 

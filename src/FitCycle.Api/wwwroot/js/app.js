@@ -23,6 +23,7 @@ import * as aiPage from './pages/ai.js';
 import * as calendarPage from './pages/calendar.js';
 import * as onboardingPage from './pages/onboarding.js';
 import { isOnboardingDone } from './pages/onboarding.js';
+import { getResumableWorkout } from './pages/workout.js';
 
 // ─── Init ───────────────────────────────────────────────────────────
 l10nInit();
@@ -58,8 +59,24 @@ function parseHash() {
   return { name: parts[0] || '', params: parts.slice(1).join('/') };
 }
 
+// First navigation after the app (re)launches. iOS kills a backgrounded PWA freely and
+// it always restarts at start_url (#home): if a workout was left half-done, reopen it
+// exactly where it was instead of making the user find it again.
+let firstNavigation = true;
+
 function navigate() {
   let { name, params } = parseHash();
+
+  if (firstNavigation) {
+    firstNavigation = false;
+    if ((name === '' || name === 'home') && auth.isAuthenticated()) {
+      const resume = getResumableWorkout();
+      if (resume) {
+        location.hash = `#workout/${resume.dayNum}`;
+        return;
+      }
+    }
+  }
 
   // Auth guard — allow offline navigation if user has a previous session
   const authenticated = auth.isAuthenticated();
@@ -86,7 +103,17 @@ function navigate() {
 }
 
 // ─── Render ─────────────────────────────────────────────────────────
+// The page currently mounted. Leaving it runs its destroy() — before this, destroy() was
+// never called, so the workout page kept polling the Apple Watch endpoint every 2.5 s,
+// autosaving and holding the wake lock on every other page until the app was killed.
+let mountedPage = null;
+
 function renderShell(route, routeName, params) {
+  if (mountedPage && (mountedPage.name !== routeName || mountedPage.params !== params)) {
+    try { mountedPage.mod.destroy?.(); } catch (e) { console.warn('[router] destroy failed', e); }
+  }
+  mountedPage = { mod: route.mod, name: routeName, params };
+
   let html = '';
 
   // Header

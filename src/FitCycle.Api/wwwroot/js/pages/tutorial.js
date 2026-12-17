@@ -210,6 +210,7 @@ export function render() {
           ${tip(t('TutWorkoutTip9'), '#f3f0fc', '#512BD4')}
           ${tip(t('TutWorkoutTip10'), '#e3f2fd', '#1565c0')}
           ${tip(t('TutWorkoutTip11'), '#f3f0fc', '#512BD4')}
+          ${tip(t('TutWorkoutTip12'), '#e8f5e9', '#2e7d32')}
         `)}
 
         <!-- 7. Resumen -->

@@ -248,7 +248,7 @@ async function handleSubmit() {
       auth.store(result);
       // Sync any offline-queued data after login
       if (offline.pendingCount() > 0) setTimeout(() => offline.syncAll(), 500);
-      location.hash = '#home';
+      location.hash = takeReturnTo();
     }
   } catch (err) {
     const msg = err.message || t('UnknownError');
@@ -277,6 +277,16 @@ async function handleSubmit() {
   }
 }
 
+/**
+ * Where to go after signing in: back to the page the session expired on (typically the
+ * live workout — its progress is still stored locally) or #home by default.
+ */
+function takeReturnTo() {
+  const target = sessionStorage.getItem('fc_return_to');
+  sessionStorage.removeItem('fc_return_to');
+  return target && /^#[a-z]/.test(target) ? target : '#home';
+}
+
 async function handle2FASubmit() {
   const errorEl = document.getElementById('login-error');
   const submitBtn = document.getElementById('twofa-submit');
@@ -297,7 +307,7 @@ async function handle2FASubmit() {
     sessionStorage.removeItem('login_show_2fa');
     // Sync any offline-queued data after 2FA login
     if (offline.pendingCount() > 0) setTimeout(() => offline.syncAll(), 500);
-    location.hash = '#home';
+    location.hash = takeReturnTo();
   } catch (err) {
     errorEl.textContent = err.message || t('InvalidCode');
     errorEl.classList.remove('hidden');

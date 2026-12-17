@@ -20,6 +20,7 @@ public class FitCycleDbContext : DbContext
     public DbSet<DayExtrasEntity> DayExtras => Set<DayExtrasEntity>();
     public DbSet<UserExerciseNoteEntity> UserExerciseNotes => Set<UserExerciseNoteEntity>();
     public DbSet<WatchTokenEntity> WatchTokens => Set<WatchTokenEntity>();
+    public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -126,6 +127,15 @@ public class FitCycleDbContext : DbContext
             e.HasIndex(w => w.UserId).IsUnique();
             e.HasIndex(w => w.TokenHash).IsUnique();
             e.Property(w => w.TokenHash).IsRequired().HasMaxLength(64);
+        });
+
+        // RefreshToken (one per signed-in device, hashed)
+        modelBuilder.Entity<RefreshTokenEntity>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.HasIndex(r => r.TokenHash).IsUnique();
+            e.HasIndex(r => r.UserId);
+            e.Property(r => r.TokenHash).IsRequired().HasMaxLength(64);
         });
 
         // RoutineTemplate

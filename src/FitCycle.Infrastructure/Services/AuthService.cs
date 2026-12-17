@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using FitCycle.Core.Models;
 using FitCycle.Infrastructure.Data;
+using FitCycle.Infrastructure.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using OtpNet;
@@ -75,18 +76,54 @@ public class AuthService : IAuthService
         return GenerateTokens(user);
     }
 
+    /// <summary>
+    /// How long a rotated refresh token stays usable. Covers two real-world cases that used
+    /// to log the PWA out mid-workout: (a) several requests hitting 401 at once and
+    /// refreshing in parallel with the same token, (b) iOS suspending the app after the
+    /// server rotated the token but before the client stored the new one.
+    /// </summary>
+    private static readonly TimeSpan RotationGrace = TimeSpan.FromMinutes(10);
+
     public async Task<AuthResponse> RefreshTokenAsync(RefreshRequest request)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u =>
-            u.RefreshToken == request.RefreshToken &&
-            u.RefreshTokenExpiresAt > DateTime.UtcNow &&
-            u.IsActive);
-
-        if (user is null)
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
             throw new UnauthorizedAccessException("Refresh token inválido o expirado.");
+
+        var now = DateTime.UtcNow;
+        var hash = HashToken(request.RefreshToken);
+        var stored = await _db.RefreshTokens.FirstOrDefaultAsync(r => r.TokenHash == hash);
+
+        User? user;
+        if (stored is not null)
+        {
+            var usable = stored.ExpiresAt > now &&
+                         (stored.ReplacedAt is null || now - stored.ReplacedAt.Value < RotationGrace);
+            if (!usable)
+                throw new UnauthorizedAccessException("Refresh token inválido o expirado.");
+            user = await _db.Users.FirstOrDefaultAsync(u => u.Id == stored.UserId && u.IsActive);
+            if (user is null)
+                throw new UnauthorizedAccessException("Refresh token inválido o expirado.");
+            stored.ReplacedAt ??= now;
+        }
+        else
+        {
+            // Legacy single-column token (sessions opened before per-device tokens existed):
+            // accept it and move this device onto the per-device table.
+            user = await _db.Users.FirstOrDefaultAsync(u =>
+                u.RefreshToken == request.RefreshToken &&
+                u.RefreshTokenExpiresAt > now &&
+                u.IsActive);
+            if (user is null)
+                throw new UnauthorizedAccessException("Refresh token inválido o expirado.");
+            user.RefreshToken = null;
+            user.RefreshTokenExpiresAt = null;
+        }
 
         return GenerateTokens(user);
     }
+
+    private static string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     public async Task<UserInfo?> GetUserInfoAsync(int userId)
     {
@@ -441,9 +478,21 @@ public class AuthService : IAuthService
 
         var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
 
+        var now = DateTime.UtcNow;
         var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-        user.RefreshToken = refreshToken;
-        user.RefreshTokenExpiresAt = DateTime.UtcNow.AddDays(_jwt.RefreshTokenExpirationDays);
+        _db.RefreshTokens.Add(new RefreshTokenEntity
+        {
+            UserId = user.Id,
+            TokenHash = HashToken(refreshToken),
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(_jwt.RefreshTokenExpirationDays),
+        });
+        // Housekeeping: drop this user's expired tokens and rotated ones past the grace window.
+        var graceCutoff = now - RotationGrace;
+        var dead = _db.RefreshTokens
+            .Where(r => r.UserId == user.Id && (r.ExpiresAt <= now || (r.ReplacedAt != null && r.ReplacedAt < graceCutoff)))
+            .ToList();
+        if (dead.Count > 0) _db.RefreshTokens.RemoveRange(dead);
         _db.SaveChanges();
 
         var userInfo = new UserInfo(user.Id, user.Username, user.Email, user.Role.ToString(), user.IsActive);

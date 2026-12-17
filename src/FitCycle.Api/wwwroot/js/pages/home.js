@@ -1,6 +1,8 @@
 // FitCycle Home Page — professional landing with quick stats
 
-import { t } from '../l10n.js';
+import { t, dayName } from '../l10n.js';
+import { getResumableWorkout, discardResumableWorkout } from './workout.js';
+import { showConfirm } from '../utils.js';
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { calculateStreak, envTag, checkStreakMilestone } from '../utils.js';
@@ -8,6 +10,7 @@ import { APP_VERSION } from '../version.js';
 
 export function render() {
   const username = auth.getUsername() || '?';
+  const resume = getResumableWorkout();
 
   return `
     <div class="page no-tabs">
@@ -35,6 +38,12 @@ export function render() {
           </div>
         </div>
 
+        ${resume ? `
+        <button id="home-resume-workout" class="btn btn-block btn-lg home-main-btn" style="margin-bottom:10px;background:linear-gradient(135deg,#28a745,#20c997);color:#fff;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;">
+          <span>&#9654; ${t('ResumeWorkout')}</span>
+          <span style="font-size:12px;font-weight:500;opacity:0.9;">${t('ResumeWorkoutDetail', dayName(resume.dayNum), resume.exerciseIndex + 1, resume.set + 1)}</span>
+        </button>
+        <button id="home-discard-workout" class="btn btn-block" style="margin:-4px 0 12px;background:none;border:none;color:var(--text-secondary,#888);font-size:13px;text-decoration:underline;">${t('DiscardWorkout')}</button>` : ''}
         <button id="home-go-routines" class="btn btn-primary btn-block btn-lg home-main-btn">
           ${t('GoToRoutines')}
         </button>
@@ -53,6 +62,15 @@ export function render() {
 }
 
 export async function mount() {
+  document.getElementById('home-resume-workout')?.addEventListener('click', () => {
+    const r = getResumableWorkout();
+    location.hash = r ? `#workout/${r.dayNum}` : '#routines';
+  });
+  document.getElementById('home-discard-workout')?.addEventListener('click', async () => {
+    if (!(await showConfirm(t('DiscardWorkoutConfirm')))) return;
+    discardResumableWorkout();
+    window.dispatchEvent(new Event('app-rerender'));
+  });
   document.getElementById('home-go-routines')?.addEventListener('click', () => {
     location.hash = '#routines';
   });

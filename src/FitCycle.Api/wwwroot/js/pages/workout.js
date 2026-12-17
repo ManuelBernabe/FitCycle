@@ -3,6 +3,7 @@
 import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
 import { offline } from '../offline.js';
+import { auth } from '../auth.js';
 import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal } from '../utils.js';
 
 let dayNum = 0;
@@ -32,34 +33,80 @@ let myNotes = {};
 let autosaveInterval = null;
 
 const STORAGE_KEY = 'workout_progress';
+// A session counts as "in progress" while it was touched within this window.
+const PROGRESS_FRESH_MS = 4 * 60 * 60 * 1000;
 
 // ── Persistence ──
+// Kept in localStorage (not sessionStorage): when iOS kills the backgrounded PWA, or the
+// session expires and the user signs in again, sessionStorage is gone and the workout
+// restarted at exercise 1 / set 1. localStorage survives both, so reopening the app lands
+// on the exact exercise, set, typed weights and even the running rest countdown.
 
 function saveProgress() {
   const data = {
+    userId: auth.getUserId(),
     dayNum,
     currentIndex,
     currentSet,
     startedAt: startedAt?.toISOString(),
+    updatedAt: new Date().toISOString(),
+    restEndsAt: restOverlayEndsAt || 0,
     exercises: exercises.map(ex => ({
       exerciseId: ex.exerciseId || ex.ExerciseId || ex.id || ex.Id,
       setDetails: ex.setDetails,
     })),
   };
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* quota — ignore */ }
   scheduleWatchPublish(); // every local change also reaches the Apple Watch (no-op if not connected)
 }
 
 function loadProgress() {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     return JSON.parse(raw);
   } catch { return null; }
 }
 
 function clearProgress() {
-  sessionStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(STORAGE_KEY); // legacy location (≤ v1.5.1)
+}
+
+/** Updates only the stored rest end time — never resurrects a cleared/finished session. */
+function patchStoredRest(endsAt) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    data.restEndsAt = endsAt || 0;
+    data.updatedAt = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch { /* ignore */ }
+}
+
+function isFresh(saved) {
+  if (!saved || !Array.isArray(saved.exercises)) return false;
+  const me = auth.getUserId();
+  if (saved.userId && me && String(saved.userId) !== String(me)) return false;
+  const last = saved.updatedAt || saved.startedAt;
+  const age = last ? Date.now() - new Date(last).getTime() : Infinity;
+  return age < PROGRESS_FRESH_MS;
+}
+
+/**
+ * The workout the user left half-done, if any: { dayNum, exerciseIndex, set } or null.
+ * Used by the app shell to reopen it on launch and by Home to offer "Continue".
+ */
+/** Drops the half-done workout (Home › "Discard workout in progress"). */
+export function discardResumableWorkout() {
+  clearProgress();
+}
+
+export function getResumableWorkout() {
+  const saved = loadProgress();
+  if (!isFresh(saved) || !Number.isFinite(saved.dayNum)) return null;
+  return { dayNum: saved.dayNum, exerciseIndex: saved.currentIndex || 0, set: saved.currentSet || 0 };
 }
 
 // ── Render / Mount ──
@@ -195,8 +242,7 @@ export async function mount(params) {
     // at workout time. Only the user's weights (their actual lift) get restored, since
     // those are progress data the user typed during the workout.
     const saved = loadProgress();
-    const savedAge = saved?.startedAt ? (Date.now() - new Date(saved.startedAt).getTime()) : Infinity;
-    const isFreshProgress = saved && saved.dayNum === dayNum && saved.exercises && savedAge < 4 * 60 * 60 * 1000;
+    const isFreshProgress = isFresh(saved) && saved.dayNum === dayNum;
     if (isFreshProgress) {
       startedAt = saved.startedAt ? new Date(saved.startedAt) : new Date();
       currentIndex = Math.min(saved.currentIndex || 0, exercises.length - 1);
@@ -226,6 +272,13 @@ export async function mount(params) {
     }
 
     renderExercise();
+    // Persist right away so the session is resumable even if iOS kills the app before
+    // the first autosave tick (and so it moves from the legacy sessionStorage slot).
+    saveProgress();
+
+    // The app was closed mid-rest → bring the same countdown back (wall-clock based).
+    const restLeft = isFreshProgress && saved.restEndsAt ? Math.ceil((saved.restEndsAt - Date.now()) / 1000) : 0;
+    if (restLeft > 0) showRestOverlay(restLeft);
 
     // When the user comes back from another app, immediately reconcile the timer.
     // Mobile browsers throttle our setInterval to ~1/min while backgrounded; without
@@ -274,7 +327,10 @@ export function destroy() {
   }
   // Final flush — in case the user navigates away mid-set, persist what's currently in
   // the inputs so the next workout visit (within the 4h freshness window) can recover it.
-  try { saveCurrentSetValues(); saveProgress(); } catch { /* exercises may already be cleared */ }
+  // Skipped once the workout was finished (progress cleared): saving here would resurrect it.
+  if (localStorage.getItem(STORAGE_KEY) && exercises.length) {
+    try { saveCurrentSetValues(); saveProgress(); } catch { /* DOM already gone */ }
+  }
 }
 
 // ── Exercise List ──
@@ -1222,7 +1278,14 @@ function autosaveTick() {
  * If the timer already expired in the background, we fire the rest-end logic now.
  */
 function onVisibilityChange() {
-  if (document.hidden) return;
+  if (document.hidden) {
+    // Going to background is the last moment we're guaranteed to run: iOS may kill the
+    // PWA from here without notice. Flush what's typed so a relaunch resumes exactly here.
+    if (localStorage.getItem(STORAGE_KEY) && exercises.length) {
+      try { saveCurrentSetValues(); saveProgress(); } catch { /* ignore */ }
+    }
+    return;
+  }
   // Catch up at once with whatever was done on the Apple Watch while we were locked.
   watchPoll();
   // Coming back to the app is a user action: re-arm the privacy-guard timestamp too.
@@ -1359,7 +1422,7 @@ let restOverlayEndsAt = 0;
 
 function closeRestOverlay() {
   if (restOverlayInterval) { clearInterval(restOverlayInterval); restOverlayInterval = null; }
-  if (restOverlayEndsAt) { restOverlayEndsAt = 0; scheduleWatchPublish(); }
+  if (restOverlayEndsAt) { restOverlayEndsAt = 0; patchStoredRest(0); scheduleWatchPublish(); }
   document.getElementById('rest-overlay')?.remove();
   // The set starts now — give the user the full idle window before the privacy guard
   // may release the wake lock (long sets shouldn't end with a dimmed screen).
@@ -1581,6 +1644,7 @@ function showRestOverlay(totalSeconds) {
 
   const endsAt = Date.now() + totalSeconds * 1000;
   restOverlayEndsAt = endsAt;
+  patchStoredRest(endsAt); // a relaunch mid-rest resumes the same countdown
   scheduleWatchPublish();
   const numEl = overlay.querySelector('#rest-count');
   const ringEl = overlay.querySelector('#rest-ring');
