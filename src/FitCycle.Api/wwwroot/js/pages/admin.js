@@ -282,7 +282,10 @@ async function loadOffsiteStatus() {
     } else {
       lines.push(t('OffsiteRecipient', escapeHtml(s.recipient || '—')));
       lines.push(t('OffsiteLast', fmtDate(s.lastSuccessAt)));
-      if (s.lastError) lines.push(`<span style="color:#dc3545;">${escapeHtml(s.lastError)}</span>`);
+      if (s.lastError) {
+        lines.push(t('OffsiteLastAttempt', fmtDate(s.lastAttemptAt)));
+        lines.push(`<span style="color:#dc3545;word-break:break-word;">${escapeHtml(s.lastError)}</span>`);
+      }
     }
     el.innerHTML = lines.join('<br>');
   } catch (err) {

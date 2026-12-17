@@ -87,22 +87,35 @@ public class EmailService : IEmailService
 
     private async Task SendEmailAsync(string toEmail, string toName, string subject, string html, string emailType, EmailAttachment? attachment = null)
     {
-        if (UseBrevo)
-        {
-            await SendViaBrevoAsync(toEmail, toName, subject, html, emailType, attachment);
-        }
-        else if (UseResend)
-        {
-            await SendViaResendAsync(toEmail, subject, html, emailType, attachment);
-        }
-        else if (HasSmtpCredentials)
-        {
-            await SendViaSmtpAsync(toEmail, toName, subject, html, emailType, attachment);
-        }
-        else
+        // Try every configured transport in order (Brevo → Resend → SMTP) and stop at the
+        // first that works. Before, a single dead provider (e.g. a disabled Brevo key)
+        // silently broke every email even with Resend configured as well.
+        var attempts = new List<(string Name, Func<Task> Send)>();
+        if (UseBrevo) attempts.Add(("Brevo", () => SendViaBrevoAsync(toEmail, toName, subject, html, emailType, attachment)));
+        if (UseResend) attempts.Add(("Resend", () => SendViaResendAsync(toEmail, subject, html, emailType, attachment)));
+        if (HasSmtpCredentials) attempts.Add(("SMTP", () => SendViaSmtpAsync(toEmail, toName, subject, html, emailType, attachment)));
+
+        if (attempts.Count == 0)
         {
             _logger.LogWarning("Email not configured — skipping {EmailType} email for {Email}", emailType, toEmail);
+            return;
         }
+
+        var errors = new List<string>();
+        foreach (var (name, send) in attempts)
+        {
+            try
+            {
+                await send();
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "{Provider} failed for {EmailType} email — trying next provider", name, emailType);
+                errors.Add(ex.Message.StartsWith(name, StringComparison.OrdinalIgnoreCase) ? ex.Message : $"{name}: {ex.Message}");
+            }
+        }
+        throw new InvalidOperationException(string.Join(" | ", errors));
     }
 
     private async Task SendViaResendAsync(string toEmail, string subject, string html, string emailType, EmailAttachment? attachment = null)

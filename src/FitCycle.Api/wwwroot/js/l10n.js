@@ -561,6 +561,7 @@ const Strings = {
   OffsiteBackups:      { es: 'Copia fuera del servidor (diaria, por email)', en: 'Off-site copy (daily, by email)', fr: 'Copie hors serveur (quotidienne, par e-mail)' },
   OffsiteRecipient:    { es: 'Se envía a: {0}',                          en: 'Sent to: {0}',                      fr: 'Envoyée à : {0}' },
   OffsiteLast:         { es: 'Última copia enviada: {0}',                en: 'Last copy sent: {0}',               fr: 'Dernière copie envoyée : {0}' },
+  OffsiteLastAttempt:  { es: 'Último intento fallido: {0}',             en: 'Last failed attempt: {0}',          fr: 'Dernière tentative échouée : {0}' },
   OffsiteNoEmail:      { es: 'El email no está configurado en el servidor: no se pueden enviar copias.', en: 'Email is not configured on the server: copies cannot be sent.', fr: "L'e-mail n'est pas configuré sur le serveur : impossible d'envoyer les copies." },
   OffsiteSent:         { es: 'Copia enviada a {0}',                       en: 'Copy sent to {0}',                  fr: 'Copie envoyée à {0}' },
   SendBackupNow:       { es: 'Enviar copia ahora',                        en: 'Send copy now',                     fr: 'Envoyer maintenant' },
