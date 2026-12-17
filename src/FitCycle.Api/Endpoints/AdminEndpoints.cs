@@ -258,7 +258,7 @@ public static class AdminEndpoints
         .WithName("SendOffsiteBackup")
         .RequireAuthorization("SuperuserOnly");
 
-        // Upload a .db / .db.gz (e.g. the emailed copy) so it can be restored on a fresh server.
+        // Upload a .db / .db.gz / .zip (e.g. the emailed copy) so it can be restored on a fresh server.
         app.MapPost("/admin/backup/upload", async (HttpRequest req, DatabaseBackupService backups) =>
         {
             if (!req.HasFormContentType) return Results.BadRequest(new { error = "Falta el archivo." });
@@ -266,13 +266,15 @@ public static class AdminEndpoints
             var file = form.Files.FirstOrDefault();
             if (file is null || file.Length == 0) return Results.BadRequest(new { error = "El archivo está vacío." });
             var name = file.FileName ?? "";
-            var gz = name.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
-            if (!gz && !name.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
-                return Results.BadRequest(new { error = "Sube un archivo .db o .db.gz." });
+            DatabaseBackupService.UploadKind kind;
+            if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) kind = DatabaseBackupService.UploadKind.Zip;
+            else if (name.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)) kind = DatabaseBackupService.UploadKind.Gzip;
+            else if (name.EndsWith(".db", StringComparison.OrdinalIgnoreCase)) kind = DatabaseBackupService.UploadKind.Db;
+            else return Results.BadRequest(new { error = "Sube un archivo .zip, .db o .db.gz." });
             try
             {
                 await using var stream = file.OpenReadStream();
-                var stored = backups.StoreUploadedBackup(stream, gz);
+                var stored = backups.StoreUploadedBackup(stream, kind);
                 return Results.Ok(new { success = true, name = stored, message = $"Copia subida como {stored}. Ya puedes restaurarla." });
             }
             catch (InvalidDataException ex) { return Results.BadRequest(new { error = ex.Message }); }

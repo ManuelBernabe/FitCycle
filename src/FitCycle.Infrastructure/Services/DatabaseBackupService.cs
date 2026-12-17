@@ -15,7 +15,7 @@ namespace FitCycle.Infrastructure.Services;
 /// </summary>
 public class DatabaseBackupService
 {
-    /// <summary>Gzipped snapshots above this go out as a notice instead of an attachment
+    /// <summary>Zipped snapshots above this go out as a notice instead of an attachment
     /// (Brevo caps the whole message at 10 MB, base64 adds ~33%).</summary>
     public const long MaxAttachmentBytes = 7 * 1024 * 1024;
     private const int MaxLocalBackups = 10;
@@ -99,29 +99,57 @@ public class DatabaseBackupService
             .FirstOrDefaultAsync();
     }
 
-    public static byte[] Gzip(string path)
+    /// <summary>Entry name of the DB inside the emailed .zip.</summary>
+    public const string ZipEntryName = "fitcycle.db";
+
+    /// <summary>
+    /// .zip (not .gz): Brevo only accepts a fixed list of attachment extensions and .gz is
+    /// not on it — the first real off-site send was rejected for that. .zip is accepted by
+    /// every provider and opens natively on iPhone/Windows/Mac.
+    /// </summary>
+    public static byte[] Zip(string path)
     {
         using var output = new MemoryStream();
-        using (var gz = new GZipStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
-        using (var input = File.OpenRead(path))
-            input.CopyTo(gz);
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            var entry = zip.CreateEntry(ZipEntryName, CompressionLevel.SmallestSize);
+            using var dst = entry.Open();
+            using var src = File.OpenRead(path);
+            src.CopyTo(dst);
+        }
         return output.ToArray();
     }
 
-    /// <summary>Accepts a .db or .db.gz upload, validates it is a SQLite file and stores it as a restorable backup.</summary>
-    public string StoreUploadedBackup(Stream upload, bool gzipped)
+    /// <summary>Upload format, from the file extension.</summary>
+    public enum UploadKind { Db, Gzip, Zip }
+
+    /// <summary>Accepts a .db, .db.gz or .zip upload, validates it is a SQLite file and stores it as a restorable backup.</summary>
+    public string StoreUploadedBackup(Stream upload, UploadKind kind)
     {
         Directory.CreateDirectory(BackupDir);
         var name = $"fitcycle_uploaded_{DateTime.UtcNow:yyyyMMdd_HHmmss}.db";
         var path = Path.Combine(BackupDir, name);
         using (var file = File.Create(path))
         {
-            if (gzipped)
+            switch (kind)
             {
-                using var gz = new GZipStream(upload, CompressionMode.Decompress);
-                gz.CopyTo(file);
+                case UploadKind.Gzip:
+                    using (var gz = new GZipStream(upload, CompressionMode.Decompress)) gz.CopyTo(file);
+                    break;
+                case UploadKind.Zip:
+                    using (var zip = new ZipArchive(upload, ZipArchiveMode.Read))
+                    {
+                        var entry = zip.Entries.FirstOrDefault(e => e.Name.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
+                                    ?? zip.Entries.FirstOrDefault(e => e.Length > 0);
+                        if (entry is null) throw new InvalidDataException("El .zip no contiene ninguna base de datos.");
+                        using var src = entry.Open();
+                        src.CopyTo(file);
+                    }
+                    break;
+                default:
+                    upload.CopyTo(file);
+                    break;
             }
-            else upload.CopyTo(file);
         }
 
         var header = new byte[16];
@@ -190,7 +218,7 @@ public class DatabaseBackupService
             try
             {
                 rawSize = new FileInfo(snapshot).Length;
-                gz = Gzip(snapshot);
+                gz = Zip(snapshot);
             }
             finally { File.Delete(snapshot); }
 
@@ -199,7 +227,7 @@ public class DatabaseBackupService
                 users = await _db.Users.CountAsync(),
                 workouts = await _db.WorkoutSessions.CountAsync(),
             };
-            var fileName = $"fitcycle_{now:yyyyMMdd_HHmm}.db.gz";
+            var fileName = $"fitcycle_{now:yyyyMMdd_HHmm}.zip";
             var attach = gz.LongLength <= MaxAttachmentBytes;
             var html = $@"<div style=""font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px"">
 <h2 style=""color:#512BD4"">Copia de seguridad de FitCycle</h2>
@@ -212,7 +240,7 @@ public class DatabaseBackupService
 </div>";
             await _email.SendWithAttachmentAsync(recipient,
                 $"FitCycle · copia de seguridad {now:yyyy-MM-dd}", html,
-                attach ? new EmailAttachment(fileName, gz, "application/gzip") : null);
+                attach ? new EmailAttachment(fileName, gz, "application/zip") : null);
 
             var ok = new OffsiteStatus(now, now, attach ? null : "Copia demasiado grande para adjuntar", recipient, gz.LongLength, attach);
             WriteStatus(ok);

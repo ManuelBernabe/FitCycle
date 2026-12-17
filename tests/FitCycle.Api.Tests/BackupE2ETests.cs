@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FitCycle.Api.Tests;
 
 /// <summary>
-/// Off-site backups: the server emails a gzipped consistent snapshot of the DB, and that
+/// Off-site backups: the server emails a zipped consistent snapshot of the DB, and that
 /// file can be uploaded back (Admin › Upload copy) to restore on a fresh server.
 /// </summary>
 public class BackupE2ETests : IClassFixture<FitCycleApiFactory>
@@ -44,9 +44,12 @@ public class BackupE2ETests : IClassFixture<FitCycleApiFactory>
         return client;
     }
 
-    private static byte[] Gunzip(byte[] data)
+    private static byte[] Unzip(byte[] data)
     {
-        using var input = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
+        using var zip = new ZipArchive(new MemoryStream(data), ZipArchiveMode.Read);
+        var entry = Assert.Single(zip.Entries);
+        Assert.Equal(DatabaseBackupService.ZipEntryName, entry.Name);
+        using var input = entry.Open();
         using var output = new MemoryStream();
         input.CopyTo(output);
         return output.ToArray();
@@ -67,7 +70,7 @@ public class BackupE2ETests : IClassFixture<FitCycleApiFactory>
     }
 
     [Fact]
-    public async Task Offsite_Emails_Gzipped_Sqlite_Snapshot_That_Can_Be_Uploaded_Back()
+    public async Task Offsite_Emails_Zipped_Sqlite_Snapshot_That_Can_Be_Uploaded_Back()
     {
         var fake = new FakeEmail();
         using var factory = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
@@ -80,8 +83,9 @@ public class BackupE2ETests : IClassFixture<FitCycleApiFactory>
         var sent = Assert.Single(fake.Sent);
         Assert.Contains("@", sent.To);
         Assert.NotNull(sent.Attachment);
-        Assert.EndsWith(".db.gz", sent.Attachment!.FileName);
-        Assert.True(IsSqlite(Gunzip(sent.Attachment.Content)));
+        // .zip, never .gz: Brevo rejects .gz attachments.
+        Assert.EndsWith(".zip", sent.Attachment!.FileName);
+        Assert.True(IsSqlite(Unzip(sent.Attachment.Content)));
 
         var status = await client.GetFromJsonAsync<JsonElement>("/admin/backup/offsite");
         Assert.Equal(JsonValueKind.String, status.GetProperty("lastSuccessAt").ValueKind);

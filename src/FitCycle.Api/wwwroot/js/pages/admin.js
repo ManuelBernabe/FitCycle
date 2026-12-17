@@ -64,7 +64,7 @@ export function render() {
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
             <button id="offsite-send-btn" class="btn btn-outline btn-block" style="color:#512BD4;border-color:#512BD4;white-space:normal;">&#128231; ${t('SendBackupNow')}</button>
             <button id="backup-upload-btn" class="btn btn-outline btn-block" style="white-space:normal;">&#11014;&#65039; ${t('UploadBackup')}</button>
-            <input id="backup-upload-input" type="file" accept=".db,.gz,application/gzip,application/octet-stream" style="display:none;">
+            <input id="backup-upload-input" type="file" accept=".zip,.db,.gz,application/zip,application/gzip,application/octet-stream" style="display:none;">
           </div>
           <div id="backups-list">
             <div class="loading-page"><div class="spinner"></div></div>
