@@ -41,6 +41,10 @@ var emailSettings = builder.Configuration.GetSection("Email").Get<EmailSettings>
 builder.Services.AddSingleton(emailSettings);
 builder.Services.AddScoped<IEmailService, EmailService>();
 
+// Backups: daily local copy + daily off-site copy by email (see BackupScheduler)
+builder.Services.AddScoped<DatabaseBackupService>();
+builder.Services.AddHostedService<FitCycle.Api.BackupScheduler>();
+
 // AI providers (Groq primary, OpenRouter fallback, Gemini as last resort)
 var groqSettings = builder.Configuration.GetSection("Groq").Get<GroqSettings>() ?? new GroqSettings();
 var openRouterSettings = builder.Configuration.GetSection("OpenRouter").Get<OpenRouterSettings>() ?? new OpenRouterSettings();
@@ -166,34 +170,8 @@ using (var scope = app.Services.CreateScope())
     if (repo is SqliteRoutineRepository sqliteRepo)
         sqliteRepo.UpdatePlaceholderImages();
 
-    // Auto-backup: create daily backup if none exists for today
-    try
-    {
-        var backupConnStr = db.Database.GetConnectionString() ?? "";
-        var dbMatch = System.Text.RegularExpressions.Regex.Match(backupConnStr, @"Data Source=(.+?)(?:;|$)");
-        var dbFilePath = dbMatch.Success ? dbMatch.Groups[1].Value : "fitcycle.db";
-
-        if (File.Exists(dbFilePath))
-        {
-            var backupDir = Path.Combine(Path.GetDirectoryName(dbFilePath) ?? ".", "backups");
-            Directory.CreateDirectory(backupDir);
-            var today = DateTime.UtcNow.ToString("yyyyMMdd");
-            if (!Directory.GetFiles(backupDir, $"fitcycle_{today}*.db").Any())
-            {
-                db.Database.ExecuteSqlRaw("PRAGMA wal_checkpoint(TRUNCATE);");
-                var backupPath = Path.Combine(backupDir, $"fitcycle_{today}_{DateTime.UtcNow:HHmmss}.db");
-                File.Copy(dbFilePath, backupPath);
-
-                // Keep max 10 backups
-                var allBackups = Directory.GetFiles(backupDir, "fitcycle_*.db").OrderBy(f => f).ToArray();
-                if (allBackups.Length > 10)
-                {
-                    foreach (var old in allBackups.Take(allBackups.Length - 10))
-                        File.Delete(old);
-                }
-            }
-        }
-    }
+    // Daily local backup on boot (the BackupScheduler also does it hourly + emails an off-site copy).
+    try { scope.ServiceProvider.GetRequiredService<DatabaseBackupService>().EnsureDailyLocalBackup(); }
     catch { /* Non-critical: don't prevent app from starting */ }
 }
 
@@ -1903,6 +1881,61 @@ app.MapGet("/admin/backup/download/{name}", (string name, FitCycleDbContext db) 
 .WithName("DownloadBackup")
 .WithOpenApi()
 .RequireAuthorization("SuperuserOnly");
+
+// Off-site backups (emailed daily by BackupScheduler): status + send now.
+app.MapGet("/admin/backup/offsite", async (DatabaseBackupService backups, IEmailService email) =>
+{
+    var s = backups.ReadStatus();
+    return Results.Ok(new
+    {
+        emailConfigured = email.IsConfigured,
+        recipient = await backups.GetRecipientAsync(),
+        lastSuccessAt = s.LastSuccessAt,
+        lastAttemptAt = s.LastAttemptAt,
+        lastError = s.LastError,
+        lastSizeBytes = s.LastSizeBytes,
+        attached = s.Attached,
+    });
+})
+.WithName("OffsiteBackupStatus")
+.WithOpenApi()
+.RequireAuthorization("SuperuserOnly");
+
+app.MapPost("/admin/backup/offsite", async (DatabaseBackupService backups) =>
+{
+    var s = await backups.SendOffsiteAsync();
+    var ok = s.LastSuccessAt == s.LastAttemptAt;
+    return ok
+        ? Results.Ok(new { success = true, recipient = s.Recipient, sizeBytes = s.LastSizeBytes, attached = s.Attached, message = s.LastError })
+        : Results.Json(new { error = s.LastError ?? "Error al enviar la copia." }, statusCode: 502);
+})
+.WithName("SendOffsiteBackup")
+.WithOpenApi()
+.RequireAuthorization("SuperuserOnly");
+
+// Upload a .db / .db.gz (e.g. the emailed copy) so it can be restored on a fresh server.
+app.MapPost("/admin/backup/upload", async (HttpRequest req, DatabaseBackupService backups) =>
+{
+    if (!req.HasFormContentType) return Results.BadRequest(new { error = "Falta el archivo." });
+    var form = await req.ReadFormAsync();
+    var file = form.Files.FirstOrDefault();
+    if (file is null || file.Length == 0) return Results.BadRequest(new { error = "El archivo está vacío." });
+    var name = file.FileName ?? "";
+    var gz = name.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
+    if (!gz && !name.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new { error = "Sube un archivo .db o .db.gz." });
+    try
+    {
+        await using var stream = file.OpenReadStream();
+        var stored = backups.StoreUploadedBackup(stream, gz);
+        return Results.Ok(new { success = true, name = stored, message = $"Copia subida como {stored}. Ya puedes restaurarla." });
+    }
+    catch (InvalidDataException ex) { return Results.BadRequest(new { error = ex.Message }); }
+})
+.WithName("UploadBackup")
+.WithOpenApi()
+.RequireAuthorization("SuperuserOnly")
+.DisableAntiforgery();
 
 // ====== AI Endpoints ======
 

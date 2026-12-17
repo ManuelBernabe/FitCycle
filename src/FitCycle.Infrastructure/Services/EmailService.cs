@@ -26,6 +26,11 @@ public class EmailService : IEmailService
     private bool HasSmtpCredentials =>
         !string.IsNullOrWhiteSpace(_settings.SmtpUser) && !string.IsNullOrWhiteSpace(_settings.SmtpPassword);
 
+    public bool IsConfigured => UseBrevo || UseResend || HasSmtpCredentials;
+
+    public Task SendWithAttachmentAsync(string toEmail, string subject, string html, EmailAttachment? attachment) =>
+        SendEmailAsync(toEmail, "Admin", subject, html, "backup", attachment);
+
     public async Task SendWelcomeEmailAsync(string toEmail, string username)
     {
         var subject = $"Bienvenido a FitCycle, {username}!";
@@ -80,19 +85,19 @@ public class EmailService : IEmailService
         await SendEmailAsync(toEmail, username, subject, html, "activation");
     }
 
-    private async Task SendEmailAsync(string toEmail, string toName, string subject, string html, string emailType)
+    private async Task SendEmailAsync(string toEmail, string toName, string subject, string html, string emailType, EmailAttachment? attachment = null)
     {
         if (UseBrevo)
         {
-            await SendViaBrevoAsync(toEmail, toName, subject, html, emailType);
+            await SendViaBrevoAsync(toEmail, toName, subject, html, emailType, attachment);
         }
         else if (UseResend)
         {
-            await SendViaResendAsync(toEmail, subject, html, emailType);
+            await SendViaResendAsync(toEmail, subject, html, emailType, attachment);
         }
         else if (HasSmtpCredentials)
         {
-            await SendViaSmtpAsync(toEmail, toName, subject, html, emailType);
+            await SendViaSmtpAsync(toEmail, toName, subject, html, emailType, attachment);
         }
         else
         {
@@ -100,19 +105,21 @@ public class EmailService : IEmailService
         }
     }
 
-    private async Task SendViaResendAsync(string toEmail, string subject, string html, string emailType)
+    private async Task SendViaResendAsync(string toEmail, string subject, string html, string emailType, EmailAttachment? attachment = null)
     {
         var from = !string.IsNullOrWhiteSpace(_settings.FromEmail)
             ? $"{_settings.FromName} <{_settings.FromEmail}>"
             : $"{_settings.FromName} <onboarding@resend.dev>";
 
-        var payload = new
+        var payload = new Dictionary<string, object>
         {
-            from,
-            to = new[] { toEmail },
-            subject,
-            html
+            ["from"] = from,
+            ["to"] = new[] { toEmail },
+            ["subject"] = subject,
+            ["html"] = html,
         };
+        if (attachment is not null)
+            payload["attachments"] = new[] { new { filename = attachment.FileName, content = Convert.ToBase64String(attachment.Content) } };
 
         var json = JsonSerializer.Serialize(payload);
         var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
@@ -136,15 +143,17 @@ public class EmailService : IEmailService
         }
     }
 
-    private async Task SendViaBrevoAsync(string toEmail, string toName, string subject, string html, string emailType)
+    private async Task SendViaBrevoAsync(string toEmail, string toName, string subject, string html, string emailType, EmailAttachment? attachment = null)
     {
-        var payload = new
+        var payload = new Dictionary<string, object>
         {
-            sender = new { name = _settings.FromName, email = _settings.FromEmail },
-            to = new[] { new { email = toEmail, name = toName } },
-            subject,
-            htmlContent = html
+            ["sender"] = new { name = _settings.FromName, email = _settings.FromEmail },
+            ["to"] = new[] { new { email = toEmail, name = toName } },
+            ["subject"] = subject,
+            ["htmlContent"] = html,
         };
+        if (attachment is not null)
+            payload["attachment"] = new[] { new { name = attachment.FileName, content = Convert.ToBase64String(attachment.Content) } };
 
         var json = JsonSerializer.Serialize(payload);
         var request = new HttpRequestMessage(HttpMethod.Post, "https://api.brevo.com/v3/smtp/email")
@@ -168,7 +177,7 @@ public class EmailService : IEmailService
         }
     }
 
-    private async Task SendViaSmtpAsync(string toEmail, string toName, string subject, string html, string emailType)
+    private async Task SendViaSmtpAsync(string toEmail, string toName, string subject, string html, string emailType, EmailAttachment? attachment = null)
     {
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromEmail));
@@ -176,6 +185,8 @@ public class EmailService : IEmailService
         message.Subject = subject;
 
         var bodyBuilder = new BodyBuilder { HtmlBody = html };
+        if (attachment is not null)
+            bodyBuilder.Attachments.Add(attachment.FileName, attachment.Content, ContentType.Parse(attachment.ContentType));
         message.Body = bodyBuilder.ToMessageBody();
 
         using var client = new SmtpClient();

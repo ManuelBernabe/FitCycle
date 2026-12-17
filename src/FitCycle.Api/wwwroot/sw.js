@@ -1,4 +1,4 @@
-const CACHE = 'fitcycle-v135';
+const CACHE = 'fitcycle-v136';
 // v2: bumped so every client drops the stale-while-revalidate copies of
 // /workouts/last-weights/* that were hiding freshly saved weights (v1.4.5 fix).
 const API_CACHE = 'fitcycle-api-v2';
@@ -129,7 +129,7 @@ self.addEventListener('fetch', e => {
   // caches itself after these calls succeed.
   if (e.request.method !== 'GET') {
     const p = new URL(e.request.url).pathname;
-    if (p === '/routines/import-pdf' || /^\/exercises\/\d+\/image$/.test(p)) return;
+    if (p === '/routines/import-pdf' || p === '/admin/backup/upload' || /^\/exercises\/\d+\/image$/.test(p)) return;
   }
 
   // Images: cache-first with LRU eviction (long-lived assets)
