@@ -46,7 +46,6 @@ public static class AdminEndpoints
             }
         })
         .WithName("DeployWebhook")
-        .WithOpenApi()
         .AllowAnonymous();
 
         app.MapGet("/admin/download-db", (FitCycleDbContext db) =>
@@ -65,7 +64,6 @@ public static class AdminEndpoints
             return Results.File(bytes, "application/octet-stream", "fitcycle.db");
         })
         .WithName("DownloadDatabase")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         // -- Admin: SQL Query Console --
@@ -112,7 +110,6 @@ public static class AdminEndpoints
             }
         })
         .WithName("AdminQuery")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         // -- Admin: Backups --
@@ -135,7 +132,6 @@ public static class AdminEndpoints
             return Results.Ok(new { backups });
         })
         .WithName("ListBackups")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         app.MapPost("/admin/backup", (FitCycleDbContext db) =>
@@ -167,7 +163,6 @@ public static class AdminEndpoints
             return Results.Ok(new { success = true, name = backupName, size = info.Length, message = "Backup creado." });
         })
         .WithName("CreateBackup")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         app.MapPost("/admin/restore/{name}", (string name, FitCycleDbContext db) =>
@@ -212,7 +207,6 @@ public static class AdminEndpoints
             }
         })
         .WithName("RestoreBackup")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         app.MapGet("/admin/backup/download/{name}", (string name, FitCycleDbContext db) =>
@@ -233,7 +227,6 @@ public static class AdminEndpoints
             return Results.File(bytes, "application/octet-stream", name);
         })
         .WithName("DownloadBackup")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         // Off-site backups (emailed daily by BackupScheduler): status + send now.
@@ -252,7 +245,6 @@ public static class AdminEndpoints
             });
         })
         .WithName("OffsiteBackupStatus")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         app.MapPost("/admin/backup/offsite", async (DatabaseBackupService backups) =>
@@ -264,7 +256,6 @@ public static class AdminEndpoints
                 : Results.Json(new { error = s.LastError ?? "Error al enviar la copia." }, statusCode: 502);
         })
         .WithName("SendOffsiteBackup")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly");
 
         // Upload a .db / .db.gz (e.g. the emailed copy) so it can be restored on a fresh server.
@@ -287,7 +278,6 @@ public static class AdminEndpoints
             catch (InvalidDataException ex) { return Results.BadRequest(new { error = ex.Message }); }
         })
         .WithName("UploadBackup")
-        .WithOpenApi()
         .RequireAuthorization("SuperuserOnly")
         .DisableAntiforgery();
 

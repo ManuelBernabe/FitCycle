@@ -11,12 +11,12 @@ dotnet test tests/FitCycle.Core.Tests --filter "FullyQualifiedName~TestName"  # 
 
 ## Architecture
 
-.NET 8.0 solution, layered architecture:
+.NET 10 (LTS) solution, layered architecture:
 
 - **FitCycle.Core** — Domain models, FluentValidation
 - **FitCycle.Infrastructure** — EF Core (SQLite), services, repositories
 - **FitCycle.Api** — ASP.NET Core minimal API + vanilla JS SPA frontend (`wwwroot/`)
-- **FitCycle.App** — .NET MAUI cross-platform app (not actively used)
+- **FitCycle.App** — .NET MAUI cross-platform app (not actively used; still net8 and NOT migrated — it no longer builds against the net10 Core/Infrastructure)
 
 Tests: xUnit + coverlet (`tests/`)
 

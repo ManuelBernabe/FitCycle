@@ -24,7 +24,6 @@ public static class RoutineEndpoints
             return Results.Ok(repo.GetAllMuscleGroups());
         })
         .WithName("GetMuscleGroups")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Ejercicios --
@@ -33,7 +32,6 @@ public static class RoutineEndpoints
             return Results.Ok(repo.GetExercises(muscleGroupId));
         })
         .WithName("GetExercises")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPost("/exercises", (CreateExerciseRequest request, IRoutineRepository repo) =>
@@ -49,7 +47,6 @@ public static class RoutineEndpoints
             }
         })
         .WithName("CreateExercise")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Subir imagen para un ejercicio --
@@ -95,7 +92,6 @@ public static class RoutineEndpoints
             return Results.Ok(updated);
         })
         .WithName("UploadExerciseImage")
-        .WithOpenApi()
         .RequireAuthorization()
         .DisableAntiforgery();
 
@@ -115,7 +111,6 @@ public static class RoutineEndpoints
             return updated != null ? Results.Ok(updated) : Results.NotFound();
         })
         .WithName("SetExerciseVideo")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Rutina semanal --
@@ -125,7 +120,6 @@ public static class RoutineEndpoints
             return Results.Ok(repo.GetWeekRoutine(userId));
         })
         .WithName("GetWeekRoutine")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Rutina de un día --
@@ -135,7 +129,6 @@ public static class RoutineEndpoints
             return Results.Ok(repo.GetDayRoutine(day, userId));
         })
         .WithName("GetDayRoutine")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Actualizar rutina de un día --
@@ -155,7 +148,6 @@ public static class RoutineEndpoints
             }
         })
         .WithName("UpdateDayRoutine")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Importar rutinas desde PDF (solo Superuser) --
@@ -194,7 +186,6 @@ public static class RoutineEndpoints
             }
         })
         .WithName("ImportPdfRoutine")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove")
         .DisableAntiforgery();
 
@@ -239,7 +230,6 @@ public static class RoutineEndpoints
             return Results.Ok(summary);
         })
         .WithName("DiagnosePdf")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove")
         .DisableAntiforgery();
 
@@ -268,7 +258,6 @@ public static class RoutineEndpoints
             });
         })
         .WithName("DebugPdfText")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove")
         .DisableAntiforgery();
 
@@ -279,7 +268,6 @@ public static class RoutineEndpoints
             return Results.Ok(new { updated = count });
         })
         .WithName("AutoPopulateExerciseImages")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         // -- Copiar rutinas de un usuario a otro (solo Superuser) --
@@ -313,7 +301,6 @@ public static class RoutineEndpoints
             return Results.Ok(new { success = true, message = $"Se copiaron {copiedDays} días de rutinas." });
         })
         .WithName("CopyRoutines")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         // -- Plantillas de rutinas (solo Superuser) --
@@ -330,7 +317,6 @@ public static class RoutineEndpoints
             return Results.Ok(templates);
         })
         .WithName("GetTemplates")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         app.MapPost("/templates", (SaveTemplateRequest req, IRoutineRepository repo, FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -359,7 +345,6 @@ public static class RoutineEndpoints
             return Results.Ok(new { success = true, id = template.Id, message = "Plantilla guardada." });
         })
         .WithName("SaveTemplate")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         app.MapDelete("/templates/{id}", (int id, FitCycleDbContext db) =>
@@ -373,7 +358,6 @@ public static class RoutineEndpoints
             return Results.Ok(new { success = true, message = "Plantilla eliminada." });
         })
         .WithName("DeleteTemplate")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         app.MapPost("/templates/{id}/apply", (int id, ApplyTemplateRequest req, FitCycleDbContext db, IRoutineRepository repo) =>
@@ -434,7 +418,6 @@ public static class RoutineEndpoints
             return Results.Ok(new { success = true, message = $"Plantilla aplicada: {copiedDays} días, {totalExercises} ejercicios a usuario #{req.TargetUserId}.", details });
         })
         .WithName("ApplyTemplate")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         // Debug: inspect template data
@@ -458,7 +441,6 @@ public static class RoutineEndpoints
             return Results.Ok(new { template.Id, template.Name, rawJsonLength = template.RoutineDataJson.Length, days = dayInfo });
         })
         .WithName("DebugTemplate")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         return app;

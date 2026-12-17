@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY FitCycle.sln ./
@@ -13,7 +13,7 @@ COPY src/FitCycle.Api/ src/FitCycle.Api/
 
 RUN dotnet publish src/FitCycle.Api/FitCycle.Api.csproj -c Release -o /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 

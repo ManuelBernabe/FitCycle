@@ -81,7 +81,6 @@ public static class AiEndpoints
             return Results.Ok(new { routine = System.Text.Json.JsonSerializer.Deserialize<object>(text!) });
         })
         .WithName("AIGenerateRoutine")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/ai/workout-analysis", async (FitCycleDbContext db, ClaimsPrincipal user, IAiService ai) =>
@@ -141,7 +140,6 @@ public static class AiEndpoints
             return Results.Ok(new { analysis = System.Text.Json.JsonSerializer.Deserialize<object>(text!) });
         })
         .WithName("AIWorkoutAnalysis")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPost("/ai/exercise-suggestions", async (ExerciseSuggestionRequest request, IAiService ai, IRoutineRepository repo) =>
@@ -177,7 +175,6 @@ public static class AiEndpoints
             return Results.Ok(new { result = System.Text.Json.JsonSerializer.Deserialize<object>(text!) });
         })
         .WithName("AIExerciseSuggestions")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Form notes for an exercise (AI-generated, cached in DB) --
@@ -212,7 +209,6 @@ public static class AiEndpoints
             return Results.Ok(new { cached = false, notes = ex.FormNotes });
         })
         .WithName("AIExerciseForm")
-        .WithOpenApi()
         .RequireAuthorization();
 
         return app;

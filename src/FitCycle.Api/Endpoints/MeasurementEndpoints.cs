@@ -30,7 +30,6 @@ public static class MeasurementEndpoints
             return Results.Ok(measurements);
         })
         .WithName("GetMeasurements")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPost("/measurements", (SaveMeasurementRequest request, FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -60,7 +59,6 @@ public static class MeasurementEndpoints
             return Results.Created($"/measurements/{measurement.Id}", measurement);
         })
         .WithName("SaveMeasurement")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapDelete("/measurements/{id}", (int id, FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -73,7 +71,6 @@ public static class MeasurementEndpoints
             return Results.Ok(new { message = "Medida eliminada." });
         })
         .WithName("DeleteMeasurement")
-        .WithOpenApi()
         .RequireAuthorization();
 
         return app;

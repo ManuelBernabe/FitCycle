@@ -78,7 +78,6 @@ public static class WorkoutEndpoints
             return Results.Created($"/workouts/{session.Id}", new { session, prs });
         })
         .WithName("SaveWorkout")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/workouts", (FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -93,7 +92,6 @@ public static class WorkoutEndpoints
             return Results.Ok(sessions);
         })
         .WithName("GetWorkouts")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/workouts/stats", (FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -172,7 +170,6 @@ public static class WorkoutEndpoints
             });
         })
         .WithName("GetWorkoutStats")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Calendar: workouts per day in a date range --
@@ -203,7 +200,6 @@ public static class WorkoutEndpoints
             return Results.Ok(new { from = rangeFrom, to = rangeTo, sessions });
         })
         .WithName("GetWorkoutCalendar")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Achievements: computed on-the-fly (no DB table) --
@@ -267,7 +263,6 @@ public static class WorkoutEndpoints
             });
         })
         .WithName("GetAchievements")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Export workouts to CSV --
@@ -307,7 +302,6 @@ public static class WorkoutEndpoints
             return Results.File(System.Text.Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"fitcycle-workouts-{DateTime.UtcNow:yyyyMMdd}.csv");
         })
         .WithName("ExportWorkoutsCsv")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/workouts/exercise/{exerciseId}/progress", (int exerciseId, FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -322,7 +316,6 @@ public static class WorkoutEndpoints
             return Results.Ok(logs);
         })
         .WithName("GetExerciseProgress")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // Last N sessions of ONE exercise, set by set — powers the in-workout history modal.
@@ -350,7 +343,6 @@ public static class WorkoutEndpoints
             return Results.Ok(logs);
         })
         .WithName("GetExerciseHistory")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // Get last weights used per exercise for a given day (from most recent completed workout)
@@ -390,7 +382,6 @@ public static class WorkoutEndpoints
             });
         })
         .WithName("DiagWorkouts")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/workouts/last-weights/{day}", (int day, FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -422,7 +413,6 @@ public static class WorkoutEndpoints
             return Results.Ok(new { date = lastSession.CompletedAt, exercises = exerciseWeights });
         })
         .WithName("GetLastWeights")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Notas personales por ejercicio --
@@ -437,7 +427,6 @@ public static class WorkoutEndpoints
             return Results.Ok(notes);
         })
         .WithName("GetExerciseNotes")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPut("/exercise-notes", (SaveExerciseNoteRequest request, FitCycleDbContext db, ClaimsPrincipal user) =>
@@ -470,7 +459,6 @@ public static class WorkoutEndpoints
             return Results.Ok(new { exerciseName = existing.ExerciseName, note = existing.Note, updatedAt = existing.UpdatedAt });
         })
         .WithName("SaveExerciseNote")
-        .WithOpenApi()
         .RequireAuthorization();
 
         return app;

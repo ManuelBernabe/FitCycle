@@ -35,7 +35,6 @@ public static class WatchEndpoints
             return Results.Ok(new { enabled = tok is not null, createdAt = tok?.CreatedAt, lastUsedAt = tok?.LastUsedAt });
         })
         .WithName("GetWatchStatus")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // Creates (or replaces → revokes the old one) the user's watch token. The plain token
@@ -58,7 +57,6 @@ public static class WatchEndpoints
             return Results.Ok(new { token, createdAt = existing.CreatedAt });
         })
         .WithName("CreateWatchToken")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapDelete("/me/watch/token", (FitCycleDbContext db, ClaimsPrincipal user, WatchSessionStore store) =>
@@ -70,7 +68,6 @@ public static class WatchEndpoints
             return Results.Ok(new { enabled = false });
         })
         .WithName("DeleteWatchToken")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // Phone → server: publish the live workout. Accepted=false means the watch moved things
@@ -84,7 +81,6 @@ public static class WatchEndpoints
             return Results.Ok(new { accepted = result.Accepted, view = result.View });
         })
         .WithName("PublishWatchSession")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/watch/session", (ClaimsPrincipal user, WatchSessionStore store) =>
@@ -93,7 +89,6 @@ public static class WatchEndpoints
             return Results.Ok(new { view = store.Get(userId) });
         })
         .WithName("GetWatchSession")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapDelete("/watch/session", (ClaimsPrincipal user, WatchSessionStore store) =>
@@ -103,7 +98,6 @@ public static class WatchEndpoints
             return Results.Ok(new { ended = true });
         })
         .WithName("EndWatchSession")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // Watch → server. GET and POST both accepted so the Shortcut is a bare "Get contents of

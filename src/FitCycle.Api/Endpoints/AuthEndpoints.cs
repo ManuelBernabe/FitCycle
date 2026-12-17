@@ -42,7 +42,6 @@ public static class AuthEndpoints
         })
         .WithName("Register")
         .RequireRateLimiting("auth-anon")
-        .WithOpenApi()
         .AllowAnonymous();
 
         app.MapPost("/auth/login", async (LoginRequest request, IAuthService auth, LoginAttemptLimiter limiter, HttpContext ctx) =>
@@ -65,7 +64,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("Login")
-        .WithOpenApi()
         .AllowAnonymous();
 
         app.MapGet("/auth/activate", async (string token, IAuthService auth) =>
@@ -93,7 +91,6 @@ public static class AuthEndpoints
             return Results.Content(html, "text/html");
         })
         .WithName("ActivateAccount")
-        .WithOpenApi()
         .AllowAnonymous();
 
         app.MapPost("/auth/resend-activation", async (ResendActivationRequest request, IAuthService auth, IEmailService emailService, EmailSettings emailCfg, ILogger<Program> logger) =>
@@ -113,7 +110,6 @@ public static class AuthEndpoints
         })
         .WithName("ResendActivation")
         .RequireRateLimiting("auth-anon")
-        .WithOpenApi()
         .AllowAnonymous();
 
         app.MapPost("/auth/refresh", async (RefreshRequest request, IAuthService auth) =>
@@ -129,7 +125,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("RefreshToken")
-        .WithOpenApi()
         .AllowAnonymous();
 
         // Logout: revoke this device's refresh token server-side (possession of the token is the
@@ -140,7 +135,6 @@ public static class AuthEndpoints
             return Results.NoContent();
         })
         .WithName("Logout")
-        .WithOpenApi()
         .AllowAnonymous();
 
         // "Close every session": revokes all devices of the signed-in user.
@@ -153,7 +147,6 @@ public static class AuthEndpoints
             return Results.NoContent();
         })
         .WithName("LogoutAll")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapGet("/auth/me", async (ClaimsPrincipal user, IAuthService auth) =>
@@ -166,7 +159,6 @@ public static class AuthEndpoints
             return info is null ? Results.NotFound() : Results.Ok(info);
         })
         .WithName("GetCurrentUser")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- Impersonar usuario (solo Superuser) --
@@ -183,7 +175,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("ImpersonateUser")
-        .WithOpenApi()
         .RequireAuthorization("SuperUserMasterOnly");
 
         // -- Gestión de usuarios (SuperUserMaster only) --
@@ -193,7 +184,6 @@ public static class AuthEndpoints
             return Results.Ok(users);
         })
         .WithName("GetUsers")
-        .WithOpenApi()
         .RequireAuthorization("AdminOrAbove");
 
         app.MapPost("/users", async (CreateUserRequest request, IAuthService auth) =>
@@ -209,7 +199,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("CreateUser")
-        .WithOpenApi()
         .RequireAuthorization("SuperUserMasterOnly");
 
         app.MapPut("/users/{id}", async (int id, UpdateUserRequest request, IAuthService auth) =>
@@ -225,7 +214,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("UpdateUser")
-        .WithOpenApi()
         .RequireAuthorization("SuperUserMasterOnly");
 
         app.MapDelete("/users/{id}", async (int id, ClaimsPrincipal user, IAuthService auth) =>
@@ -245,7 +233,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("DeleteUser")
-        .WithOpenApi()
         .RequireAuthorization("SuperUserMasterOnly");
 
         app.MapPut("/users/{id}/password", async (int id, ResetPasswordRequest request, IAuthService auth) =>
@@ -261,7 +248,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("ResetPassword")
-        .WithOpenApi()
         .RequireAuthorization("SuperUserMasterOnly");
 
         // -- Self-service profile endpoints (any authenticated user) --
@@ -282,7 +268,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("UpdateMyProfile")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPut("/me/password", async (ChangeMyPasswordRequest request, ClaimsPrincipal user, IAuthService auth, FitCycleDbContext db) =>
@@ -309,7 +294,6 @@ public static class AuthEndpoints
             return Results.Ok(new { message = "Contraseña actualizada.", session.AccessToken, session.RefreshToken, session.User });
         })
         .WithName("ChangeMyPassword")
-        .WithOpenApi()
         .RequireAuthorization();
 
         // -- 2FA endpoints --
@@ -333,7 +317,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("Verify2FA")
-        .WithOpenApi()
         .AllowAnonymous();
 
         app.MapGet("/me/2fa/status", async (ClaimsPrincipal user, FitCycleDbContext db) =>
@@ -348,7 +331,6 @@ public static class AuthEndpoints
             return Results.Ok(new TwoFactorStatusResponse(dbUser.TwoFactorEnabled));
         })
         .WithName("Get2FAStatus")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPost("/me/2fa/setup", async (ClaimsPrincipal user, FitCycleDbContext db, IAuthService auth) =>
@@ -367,7 +349,6 @@ public static class AuthEndpoints
             return Results.Ok(result);
         })
         .WithName("Setup2FA")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPost("/me/2fa/confirm", async (Confirm2FARequest request, ClaimsPrincipal user, FitCycleDbContext db, IAuthService auth) =>
@@ -390,7 +371,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("Confirm2FA")
-        .WithOpenApi()
         .RequireAuthorization();
 
         app.MapPost("/me/2fa/disable", async (Disable2FARequest request, ClaimsPrincipal user, FitCycleDbContext db, IAuthService auth) =>
@@ -413,7 +393,6 @@ public static class AuthEndpoints
             }
         })
         .WithName("Disable2FA")
-        .WithOpenApi()
         .RequireAuthorization();
 
         return app;

@@ -265,7 +265,6 @@ app.MapGet("/health", (FitCycleDbContext db) =>
     }
 })
 .WithName("Health")
-.WithOpenApi()
 .AllowAnonymous();
 
 app.MapGet("/version", () =>
@@ -274,7 +273,6 @@ app.MapGet("/version", () =>
     return Results.Ok(new { version = v });
 })
 .WithName("Version")
-.WithOpenApi()
 .AllowAnonymous();
 
 // Endpoints live in Endpoints/*.cs, one module per area.
