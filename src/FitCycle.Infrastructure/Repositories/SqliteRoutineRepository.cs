@@ -506,7 +506,9 @@ public class SqliteRoutineRepository : IRoutineRepository
                 Notes = input.Notes ?? string.Empty,
                 Position = i,
                 UserId = userId,
-                AlternateExerciseId = alternateId
+                AlternateExerciseId = alternateId,
+                // Per-exercise rest: 10 s – 15 min, anything else means "use the general rest".
+                RestSeconds = input.RestSeconds is >= 10 and <= 900 ? input.RestSeconds : null
             });
         }
 
@@ -600,6 +602,7 @@ public class SqliteRoutineRepository : IRoutineRepository
                 MuscleGroupName = mg?.Name ?? string.Empty,
                 BaseExerciseId = de.ExerciseId,
                 AlternateExerciseId = de.AlternateExerciseId,
+                RestSeconds = de.RestSeconds,
                 AlternateExerciseName = other?.Name ?? string.Empty,
                 IsAlternateWeek = de.AlternateExerciseId.HasValue && isAltWeek
             };

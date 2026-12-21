@@ -2839,3 +2839,4 @@ html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summa
 /* ===== Workout reminder (account) ===== */
 .reminder-time-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-left: 34px; font-size: 14px; color: var(--text-light); }
 .reminder-time-row input[type="time"] { font: inherit; font-size: 16px; font-weight: 600; color: var(--text); background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; min-width: 110px; }
+.rest-own-tag { font-size: 10px; font-weight: 700; color: var(--primary); background: var(--primary-faint); border-radius: 6px; padding: 1px 6px; }

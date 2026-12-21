@@ -22,5 +22,7 @@ public class DayExerciseEntity
     /// variant keeps its own weight history because logs store the served exercise.
     /// </summary>
     public int? AlternateExerciseId { get; set; }
+    /// <summary>Rest between sets of this exercise, in seconds (null = the workout's general rest).</summary>
+    public int? RestSeconds { get; set; }
     public Exercise? Exercise { get; set; }
 }

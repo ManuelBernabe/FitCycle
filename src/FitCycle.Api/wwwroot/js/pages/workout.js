@@ -13,6 +13,11 @@ let currentIndex = 0;
 let currentSet = 0;
 let startedAt = null;
 let timerSeconds = 60;
+// Rest between sets: an exercise with its own rest (set in the day editor) loads it when
+// it comes on screen; the rest use the general rest, i.e. the last value picked on an
+// exercise without one (default 1:00). timerForIndex = exercise the pickers were set for.
+let generalRest = 60;
+let timerForIndex = -1;
 let timerRunning = false;
 let timerInterval = null;
 // Absolute wall-clock end time of the current rest. We compute `timerSeconds` from
@@ -130,6 +135,7 @@ export function render(params) {
 
 export async function mount(params) {
   dayNum = parseInt(params);
+  timerForIndex = -1; // a new workout: each exercise loads its own rest again
 
   // The workout page pins the Prev/Next bar to the bottom of the viewport — lift the
   // global font-size FAB above it so neither covers the other. Restored in destroy().
@@ -420,7 +426,12 @@ function renderExercise() {
   // After the timer auto-advanced (or was reset), `timerSeconds` can be 0 — which would
   // render the pickers as 00:00 and the next Start press would no-op. Restore the user's
   // default rest (1:00) before building the picker HTML so the new set starts fresh.
-  if (!timerRunning && (timerSeconds <= 0 || isNaN(timerSeconds))) timerSeconds = 60;
+  const ownRest = exerciseRest(ex);
+  if (!timerRunning && timerForIndex !== currentIndex) {
+    timerSeconds = ownRest || generalRest;
+    timerForIndex = currentIndex;
+  }
+  if (!timerRunning && (timerSeconds <= 0 || isNaN(timerSeconds))) timerSeconds = ownRest || generalRest;
   const currentMin = Math.floor(timerSeconds / 60);
   const currentSec = timerSeconds % 60;
   const minOptions = Array.from({ length: 11 }, (_, i) =>
@@ -592,7 +603,7 @@ function renderExercise() {
 
         <div style="border-top:1px solid var(--border-light);margin-top:6px;padding-top:5px;">
           <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:10px;color:var(--primary);font-weight:bold;letter-spacing:1px;">${t('Rest')}</span>
+            <span style="font-size:10px;color:var(--primary);font-weight:bold;letter-spacing:1px;">${t('Rest')}</span>${ownRest ? `<span class="rest-own-tag" title="${t('RestOwnTip')}">${t('RestOwn')}</span>` : ''}
             <div id="timer-display" style="font-size:18px;font-weight:bold;color:var(--text);background:var(--surface-2);border-radius:8px;padding:2px 8px;">${String(currentMin).padStart(2, '0')}:${String(currentSec).padStart(2, '0')}</div>
             <div id="timer-picker-row" class="flex items-center gap-4" style="font-size:12px;">
               <select id="timer-min" class="picker-select" style="width:46px;font-size:12px;padding:3px 2px;">${minOptions}</select>
@@ -1260,7 +1271,16 @@ function getPickerTotalSeconds() {
   return (minEl ? parseInt(minEl.value) || 0 : 1) * 60 + (secEl ? parseInt(secEl.value) || 0 : 30);
 }
 
+/** The exercise's own rest in seconds, or 0 when it uses the general rest. */
+function exerciseRest(ex) {
+  const s = Number(ex?.restSeconds ?? ex?.RestSeconds);
+  return s > 0 ? s : 0;
+}
+
 function onTimePickerChanged() {
+  // A change on an exercise without its own rest becomes the new general rest;
+  // on one with its own rest it only applies to this exercise, this workout.
+  if (!exerciseRest(exercises[currentIndex])) generalRest = getPickerTotalSeconds() || generalRest;
   if (!timerRunning) { timerSeconds = getPickerTotalSeconds(); updateTimerDisplay(); }
 }
 

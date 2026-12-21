@@ -30,6 +30,8 @@ public class RoutineExercise
     /// </summary>
     public int BaseExerciseId { get; set; }
     public int? AlternateExerciseId { get; set; }
+    /// <summary>Rest between sets of this exercise in seconds; null = use the general rest.</summary>
+    public int? RestSeconds { get; set; }
     /// <summary>Name of the variant NOT served this week (for the "alterna con: X" badge).</summary>
     public string AlternateExerciseName { get; set; } = string.Empty;
     /// <summary>True when this week serves the alternate variant (week "B").</summary>

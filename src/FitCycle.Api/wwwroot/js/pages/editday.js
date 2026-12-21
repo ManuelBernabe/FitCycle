@@ -140,9 +140,11 @@ async function loadData() {
           const supersetGroup = existing ? (existing.supersetGroup || existing.SupersetGroup || 0) : 0;
           const notes = existing ? (existing.notes || existing.Notes || '') : '';
           const alternateExerciseId = existing ? (existing.alternateExerciseId ?? existing.AlternateExerciseId ?? null) : null;
+          const restSeconds = existing ? (existing.restSeconds ?? existing.RestSeconds ?? null) : null;
           return {
             exerciseId: eId,
             alternateExerciseId,
+            restSeconds,
             name: e.name || e.Name,
             imageUrl: e.imageUrl || e.ImageUrl || '',
             isSelected: !!existing,
@@ -390,6 +392,7 @@ function buildExerciseRows(group, gi) {
         </div>
         ${isInSuperset ? `<div style="font-size:10px;color:var(--accent);font-weight:600;margin:2px 0 0 24px;">&#8644; ${partnerName ? escapeHtml(exTranslate(partnerName)) : t('Superset')}</div>` : ''}
         ${ex.alternateExerciseId ? `<div style="font-size:10px;color:var(--primary);font-weight:600;margin:2px 0 0 24px;">&#8646; ${t('BiweeklyShort')}: ${escapeHtml(exTranslate(findExerciseNameById(ex.alternateExerciseId)))}</div>` : ''}
+        ${ex.restSeconds ? `<div style="font-size:10px;color:var(--primary);font-weight:600;margin:2px 0 0 24px;">⏱ ${t('RestShort')}: ${fmtRest(ex.restSeconds)}</div>` : ''}
         <div style="margin:4px 0 0 24px;">
           <div style="font-size:10px;color:var(--text-light);word-break:break-word;">${summaryText}</div>
           ${badgesHtml}
@@ -424,11 +427,31 @@ function buildExerciseRows(group, gi) {
                 ${buildAlternateOptions(ex)}
               </select>
             </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;color:var(--primary);font-weight:600;">⏱ ${t('RestBetweenSets')}</span>
+              <select class="picker-select rest-picker" data-gi="${gi}" data-ei="${ei}" style="flex:1;min-width:140px;font-size:11px;padding:2px;">
+                ${buildRestOptions(ex)}
+              </select>
+            </div>
           </div>
         ` : ''}
       </div>
     `;
   }).join('');
+}
+
+const REST_CHOICES = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
+
+function fmtRest(s) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Options for the per-exercise rest picker; empty = the workout's general rest. */
+function buildRestOptions(ex) {
+  const cur = ex.restSeconds || null;
+  const choices = cur && !REST_CHOICES.includes(cur) ? [...REST_CHOICES, cur].sort((a, b) => a - b) : REST_CHOICES;
+  return `<option value="">${t('RestGeneral')}</option>` +
+    choices.map(s => `<option value="${s}" ${s === cur ? 'selected' : ''}>${fmtRest(s)}</option>`).join('');
 }
 
 /** Options for the biweekly-variant picker: whole catalog grouped by muscle, minus self. */
@@ -640,6 +663,16 @@ function attachEvents(container) {
     });
   });
 
+  // Per-exercise rest between sets
+  container.querySelectorAll('.rest-picker').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const gi = parseInt(sel.dataset.gi);
+      const ei = parseInt(sel.dataset.ei);
+      groups[gi].exercises[ei].restSeconds = sel.value ? parseInt(sel.value) : null;
+      buildUI(); // refresh the rest badge
+    });
+  });
+
   // Biweekly variant picker ("2 semanas X y 2 semanas Y")
   container.querySelectorAll('.alt-exercise-picker').forEach(sel => {
     sel.addEventListener('change', () => {
@@ -836,6 +869,7 @@ async function doSave() {
       supersetGroup: it.ex.supersetGroup || 0,
       notes: it.ex.notes || '',
       alternateExerciseId: it.ex.alternateExerciseId || null,
+      restSeconds: it.ex.restSeconds || null,
     }));
 
     await api.put(`/routines/${dayNum}`, {
