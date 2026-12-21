@@ -24,6 +24,7 @@ public class FitCycleDbContext : DbContext
     public DbSet<ProgressPhotoEntity> ProgressPhotos => Set<ProgressPhotoEntity>();
     public DbSet<PushSubscriptionEntity> PushSubscriptions => Set<PushSubscriptionEntity>();
     public DbSet<GoalEntity> Goals => Set<GoalEntity>();
+    public DbSet<WorkoutReminderEntity> WorkoutReminders => Set<WorkoutReminderEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -166,6 +167,16 @@ public class FitCycleDbContext : DbContext
             e.Property(g => g.Kind).IsRequired().HasMaxLength(10);
             e.Property(g => g.ExerciseName).HasMaxLength(200);
             e.Property(g => g.Field).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<WorkoutReminderEntity>(e =>
+        {
+            e.HasKey(r => r.UserId);
+            e.Property(r => r.UserId).ValueGeneratedNever();
+            e.Property(r => r.Time).IsRequired().HasMaxLength(5);
+            e.Property(r => r.TimeZone).IsRequired().HasMaxLength(64);
+            e.Property(r => r.Lang).IsRequired().HasMaxLength(5);
+            e.Property(r => r.LastHandledDate).HasMaxLength(10);
         });
 
         // RoutineTemplate

@@ -9,6 +9,7 @@
 import { api } from './api.js';
 
 const PREF = 'fc_rest_push';
+const REMINDER_PREF = 'fc_reminder';
 
 export function isIOS() {
   return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -64,18 +65,26 @@ async function currentEndpoint() {
  * Turns the notices on. Must run inside a tap (iOS only shows the permission prompt then).
  * Returns 'on' | 'denied' | 'install' | 'unsupported'; throws on network/server errors.
  */
-export async function enableRestPush() {
+/** Asks permission (inside a tap) and registers this device. 'on' | 'denied' | 'install' | 'unsupported'. */
+async function enableDevicePush() {
   const support = pushSupport();
   if (support !== 'ok') return support;
   const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-  if (perm !== 'granted') { localStorage.setItem(PREF, 'off'); return 'denied'; }
+  if (perm !== 'granted') return 'denied';
   await subscribe();
-  localStorage.setItem(PREF, 'on');
   return 'on';
+}
+
+export async function enableRestPush() {
+  const r = await enableDevicePush();
+  localStorage.setItem(PREF, r === 'on' ? 'on' : 'off');
+  return r;
 }
 
 export async function disableRestPush() {
   localStorage.setItem(PREF, 'off');
+  // The daily reminder uses the same device subscription: keep it while that's on.
+  if (localStorage.getItem(REMINDER_PREF) === 'on') return;
   try {
     const sub = await (await registration()).pushManager.getSubscription();
     if (sub) {
@@ -127,4 +136,27 @@ export async function cancelRestPush() {
     const endpoint = await currentEndpoint();
     if (endpoint) await api.post('/push/rest/cancel', { endpoint });
   } catch { /* the server's push is short-lived anyway */ }
+}
+
+// ── Daily workout reminder ──────────────────────────────────────────────────
+// The server sends it at the chosen local time on training days (see
+// WorkoutReminderService); it goes to every device of the user with push on.
+
+export async function getReminder() {
+  return api.get('/push/reminder');
+}
+
+/**
+ * Saves the reminder. Turning it on runs inside a tap: it asks for notification
+ * permission and registers this device. Returns 'on' | 'off' | 'denied' | 'install' | 'unsupported'.
+ */
+export async function saveReminder(enabled, time, lang) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  if (enabled) {
+    const r = await enableDevicePush();
+    if (r !== 'on') return r;
+  }
+  await api.put('/push/reminder', { enabled, time, timeZone, lang });
+  localStorage.setItem(REMINDER_PREF, enabled ? 'on' : 'off');
+  return enabled ? 'on' : 'off';
 }

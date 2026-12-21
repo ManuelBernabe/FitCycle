@@ -57,7 +57,7 @@ public sealed class RestPushScheduler(IServiceScopeFactory scopes, ILogger<RestP
         }
     }
 
-    public async Task<PushResult> SendAsync(int subscriptionId, string payloadJson, CancellationToken ct)
+    public async Task<PushResult> SendAsync(int subscriptionId, string payloadJson, CancellationToken ct, int ttlSeconds = 120)
     {
         try
         {
@@ -66,15 +66,15 @@ public sealed class RestPushScheduler(IServiceScopeFactory scopes, ILogger<RestP
             var sender = scope.ServiceProvider.GetRequiredService<IPushSender>();
             var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Id == subscriptionId, ct);
             if (sub is null) return PushResult.Gone;
-            // Short TTL: a "rest over" notice delivered minutes late is noise, not help.
-            var result = await sender.SendAsync(sub, payloadJson, 120, ct);
+            // Short TTL by default: a "rest over" notice delivered minutes late is noise, not help.
+            var result = await sender.SendAsync(sub, payloadJson, ttlSeconds, ct);
             // A brand-new subscription can answer 410 for a few seconds while the push
             // service propagates it (seen with FCM): retry once and never drop a young one.
             var young = DateTime.UtcNow - sub.CreatedAt < TimeSpan.FromMinutes(2);
             if (result == PushResult.Gone && young)
             {
                 await Task.Delay(YoungRetryDelay, ct);
-                result = await sender.SendAsync(sub, payloadJson, 120, ct);
+                result = await sender.SendAsync(sub, payloadJson, ttlSeconds, ct);
                 if (result == PushResult.Gone) return PushResult.Failed;
             }
             logger.LogInformation("[PUSH] sent to device {Id} ({Host}): {Result}", subscriptionId, new Uri(sub.Endpoint).Host, result);

@@ -4,7 +4,7 @@ import { t, availableLanguages, languageDisplayName, currentLanguage, setLanguag
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { showAlert, showConfirm, getTheme, setTheme, escapeHtml } from '../utils.js';
-import { pushSupport, isRestPushOn, enableRestPush, disableRestPush, sendTestPush } from '../push.js';
+import { pushSupport, isRestPushOn, enableRestPush, disableRestPush, sendTestPush, getReminder, saveReminder } from '../push.js';
 
 let allUsers = [];
 
@@ -60,6 +60,46 @@ function mountRestPushSetting() {
       testBtn.disabled = false;
     }
   });
+}
+
+function mountReminderSetting() {
+  const box = document.getElementById('reminder-setting');
+  const timeInput = document.getElementById('reminder-time');
+  const row = document.getElementById('reminder-time-row');
+  const status = document.getElementById('reminder-status');
+  if (!box || !timeInput || !status) return;
+  const showHint = (msg, ok = false) => {
+    status.textContent = msg || '';
+    status.classList.toggle('ok', ok);
+  };
+  const sync = () => { row.style.display = box.checked ? '' : 'none'; };
+  if (pushSupport() !== 'ok') showHint(restPushHint());
+
+  getReminder().then(r => {
+    box.checked = !!r?.enabled && pushSupport() === 'ok';
+    if (r?.time) timeInput.value = r.time;
+    sync();
+    if (box.checked) showHint(t('ReminderOn', timeInput.value), true);
+  }).catch(() => { /* offline: keep defaults */ });
+
+  const save = async () => {
+    box.disabled = true;
+    timeInput.disabled = true;
+    try {
+      const time = timeInput.value || '18:00';
+      const r = await saveReminder(box.checked, time, currentLanguage());
+      box.checked = r === 'on';
+      showHint(r === 'on' ? t('ReminderOn', time) : r === 'off' ? '' : r === 'denied' ? t('RestPushDenied') : restPushHint(), r === 'on');
+    } catch (err) {
+      showHint(t('ErrorFmt', err.message));
+    } finally {
+      box.disabled = pushSupport() !== 'ok';
+      timeInput.disabled = false;
+      sync();
+    }
+  };
+  box.addEventListener('change', save); // inside the tap: iOS shows the permission prompt
+  timeInput.addEventListener('change', () => { if (box.checked) save(); });
 }
 
 export function render() {
@@ -172,6 +212,24 @@ export function render() {
           </label>
           <div id="restpush-status" class="restpush-status"></div>
           <button class="btn btn-sm btn-outline" id="restpush-test" style="margin-top:8px;${isRestPushOn() ? '' : 'display:none;'}">${t('RestPushTest')}</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Daily workout reminder (push at a set time on training days) -->
+        <div class="account-section">
+          <label class="warmup-setting">
+            <input type="checkbox" id="reminder-setting" ${pushSupport() !== 'ok' ? 'disabled' : ''}>
+            <span>
+              <span style="font-size:15px;font-weight:bold;display:block;">${t('ReminderSetting')}</span>
+              <span style="font-size:13px;color:var(--text-light);">${t('ReminderSettingDesc')}</span>
+            </span>
+          </label>
+          <div id="reminder-time-row" class="reminder-time-row" style="display:none;">
+            <label for="reminder-time">${t('ReminderTime')}</label>
+            <input type="time" id="reminder-time" value="18:00" step="300">
+          </div>
+          <div id="reminder-status" class="restpush-status"></div>
         </div>
 
         <div class="divider"></div>
@@ -305,6 +363,7 @@ export async function mount() {
   });
 
   mountRestPushSetting();
+  mountReminderSetting();
 
   // Language change
   document.getElementById('account-lang-select')?.addEventListener('change', (e) => {

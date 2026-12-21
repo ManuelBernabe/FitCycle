@@ -785,6 +785,37 @@ public static class WorkoutEndpoints
         })
         .WithName("TestPush")
         .RequireAuthorization();
+
+        // Daily "today's workout" reminder (sent by Push.WorkoutReminderService).
+        app.MapGet("/push/reminder", async (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var r = await db.WorkoutReminders.FindAsync(Uid(user));
+            return Results.Ok(new { enabled = r?.Enabled ?? false, time = r?.Time ?? "18:00", timeZone = r?.TimeZone });
+        })
+        .WithName("GetWorkoutReminder")
+        .RequireAuthorization();
+
+        app.MapPut("/push/reminder", async (SaveReminderRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            if (!Push.WorkoutReminderService.TryParseTime(req.Time, out _))
+                return Results.BadRequest(new { error = "Hora no válida (HH:mm)." });
+            if (Push.WorkoutReminderService.FindZone(req.TimeZone) is null)
+                return Results.BadRequest(new { error = "Zona horaria no válida." });
+            var userId = Uid(user);
+            var r = await db.WorkoutReminders.FindAsync(userId);
+            if (r is null) { r = new WorkoutReminderEntity { UserId = userId }; db.WorkoutReminders.Add(r); }
+            // A new time (or switching it on) may still be ahead today: let it fire again.
+            if (r.Time != req.Time || r.TimeZone != req.TimeZone || (req.Enabled && !r.Enabled)) r.LastHandledDate = null;
+            r.Enabled = req.Enabled;
+            r.Time = req.Time!;
+            r.TimeZone = req.TimeZone!;
+            r.Lang = req.Lang is "en" or "fr" ? req.Lang : "es";
+            r.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return Results.Ok(new { enabled = r.Enabled, time = r.Time, timeZone = r.TimeZone });
+        })
+        .WithName("SaveWorkoutReminder")
+        .RequireAuthorization();
     }
 }
 
@@ -793,3 +824,4 @@ public record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Aut
 public record PushEndpointRequest(string? Endpoint);
 public record PushRestRequest(string? Endpoint, int Seconds, string? Title, string? Body);
 public record PushTestRequest(string? Endpoint, string? Title, string? Body);
+public record SaveReminderRequest(bool Enabled, string? Time, string? TimeZone, string? Lang);

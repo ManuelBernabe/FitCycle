@@ -2835,3 +2835,7 @@ html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summa
 [style*="font-size:32px"] > .ic, [style*="font-size:36px"] > .ic, [style*="font-size:40px"] > .ic,
 [style*="font-size:48px"] > .ic, [style*="font-size:60px"] > .ic, [style*="font-size:64px"] > .ic { color: var(--primary); }
 .onb-mark { width: 76px; height: 76px; color: var(--primary); }
+
+/* ===== Workout reminder (account) ===== */
+.reminder-time-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-left: 34px; font-size: 14px; color: var(--text-light); }
+.reminder-time-row input[type="time"] { font: inherit; font-size: 16px; font-weight: 600; color: var(--text); background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; min-width: 110px; }

@@ -95,6 +95,8 @@ builder.Services.AddSingleton(FitCycle.Api.Push.VapidKeys.LoadOrCreate(builder.C
 builder.Services.AddHttpClient<FitCycle.Api.Push.IPushSender, FitCycle.Api.Push.WebPushSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton<FitCycle.Api.Push.RestPushScheduler>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<FitCycle.Api.Push.RestPushScheduler>());
+builder.Services.AddSingleton<FitCycle.Api.Push.WorkoutReminderService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<FitCycle.Api.Push.WorkoutReminderService>());
 
 // AI providers (Groq primary, OpenRouter fallback, Gemini as last resort)
 var groqSettings = builder.Configuration.GetSection("Groq").Get<GroqSettings>() ?? new GroqSettings();

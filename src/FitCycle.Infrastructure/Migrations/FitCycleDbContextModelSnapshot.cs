@@ -908,6 +908,41 @@ namespace FitCycle.Infrastructure.Migrations
                     b.ToTable("WatchTokens");
                 });
 
+            modelBuilder.Entity("FitCycle.Infrastructure.Entities.WorkoutReminderEntity", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Lang")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastHandledDate")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Time")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("WorkoutReminders");
+                });
+
             modelBuilder.Entity("FitCycle.Core.Models.Exercise", b =>
                 {
                     b.HasOne("FitCycle.Core.Models.MuscleGroup", "MuscleGroup")
