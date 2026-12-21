@@ -4,6 +4,7 @@ import { t, init as l10nInit, currentLanguage, setLanguage, availableLanguages, 
 import { auth } from './auth.js';
 import { applyTheme, applyFontSize, fontSizeUp, fontSizeDown, getFontSize, envTag, brandMark } from './utils.js';
 import { offline } from './offline.js';
+import { startIconizer } from './icons.js';
 import { APP_VERSION } from './version.js';
 
 // Page modules (lazy-ish imports — all bundled but only rendered on demand)
@@ -29,6 +30,7 @@ import { getResumableWorkout } from './pages/workout.js';
 l10nInit();
 applyTheme();
 applyFontSize();
+startIconizer();
 
 const appEl = document.getElementById('app');
 document.title = 'FitCycle' + envTag();

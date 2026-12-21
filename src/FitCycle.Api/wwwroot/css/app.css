@@ -2765,3 +2765,12 @@ html.dark [style*="background:var(--primary);"], html.dark [style*="background-c
 html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summary-hero {
   background: linear-gradient(160deg, #165E56 0%, #0F3B36 55%, #0B2421 100%);
 }
+
+/* ===== Line icons (js/icons.js) ===== */
+.ic { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
+.tab-bar .tab .tab-icon .ic { vertical-align: middle; }
+/* Big decorative icons (former large emojis) take the brand colour. */
+.empty-state-icon .ic,
+[style*="font-size:32px"] > .ic, [style*="font-size:36px"] > .ic, [style*="font-size:40px"] > .ic,
+[style*="font-size:48px"] > .ic, [style*="font-size:60px"] > .ic, [style*="font-size:64px"] > .ic { color: var(--primary); }
+.onb-mark { width: 76px; height: 76px; color: var(--primary); }

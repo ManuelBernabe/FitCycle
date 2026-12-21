@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { offline } from '../offline.js';
 import { escapeHtml, showAlert, showConfirm, skeleton } from '../utils.js';
+import { icon } from '../icons.js';
 
 let weekData = null;
 
@@ -132,7 +133,7 @@ function renderDays(container) {
       extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--accent);background:var(--warning-faint);padding:2px 8px;border-radius:10px;">&#127939; ${escapeHtml(dayCardio)} ${dayCardioMin}${t('MinUnit')}</span>`;
     }
     if (dayAbs && (dayAbsSets > 0 || dayAbsReps > 0)) {
-      extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--primary);background:var(--primary-faint);padding:2px 8px;border-radius:10px;">&#128170; ${escapeHtml(dayAbs)} ${dayAbsSets}×${dayAbsReps}</span>`;
+      extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--primary);background:var(--primary-faint);padding:2px 8px;border-radius:10px;">${icon('abs')} ${escapeHtml(dayAbs)} ${dayAbsSets}×${dayAbsReps}</span>`;
     }
 
     html += `

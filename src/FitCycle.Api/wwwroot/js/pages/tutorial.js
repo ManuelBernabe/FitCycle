@@ -95,9 +95,9 @@ export function render() {
         <!-- 4. Rutina semanal -->
         ${section('4', '📅', t('TutRoutinesTitle'), t('TutRoutinesDesc'), `
           <div style="background:var(--card-bg);border-radius:10px;padding:12px;border:1px solid var(--border-light);">
-            ${mockDayCard(t('Monday'), ['🏋️ ' + t('TutChest'), '💪 ' + t('TutTriceps')])}
-            ${mockDayCard(t('Tuesday'), ['🏋️ ' + t('TutBack'), '💪 ' + t('TutBiceps')])}
-            ${mockDayCard(t('Wednesday'), ['🦵 ' + t('TutLegs'), '🍑 ' + t('TutGlutes')])}
+            ${mockDayCard(t('Monday'), [t('TutChest'), t('TutTriceps')])}
+            ${mockDayCard(t('Tuesday'), [t('TutBack'), t('TutBiceps')])}
+            ${mockDayCard(t('Wednesday'), [t('TutLegs'), t('TutGlutes')])}
             ${mockDayCard(t('Thursday'), [])}
             <div style="padding:8px 0;text-align:center;">
               <span style="font-size:11px;color:var(--text-muted);">...</span>
@@ -294,10 +294,10 @@ export function render() {
               <span style="font-size:12px;color:var(--success-text);font-weight:600;">✓ ${t('TutBMINormal')}</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-              ${mockMeasure('💪', t('MeasBiceps'), '36 cm')}
+              ${mockMeasure('📐', t('MeasBiceps'), '36 cm')}
               ${mockMeasure('📐', t('MeasChest'), '98 cm')}
               ${mockMeasure('📐', t('MeasWaist'), '82 cm')}
-              ${mockMeasure('🦵', t('MeasThighs'), '58 cm')}
+              ${mockMeasure('📐', t('MeasThighs'), '58 cm')}
             </div>
             <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">${t('MeasTrend')}: ${t('MeasWeight')}</div>
             <svg viewBox="0 0 200 50" style="width:100%;height:50px;">

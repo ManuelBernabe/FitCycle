@@ -3,6 +3,7 @@
 import { t, dayName, muscleGroup, exerciseName as exTranslate } from '../l10n.js';
 import { getResumableWorkout, discardResumableWorkout } from './workout.js';
 import { showConfirm, escapeHtml, skeleton, brandMark } from '../utils.js';
+import { icon as lineIcon } from '../icons.js';
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { calculateStreak, envTag, checkStreakMilestone } from '../utils.js';
@@ -190,7 +191,7 @@ function renderToday(routines, workouts) {
   const abs = today.absExercise || today.AbsExercise || '';
   const extras = [
     cardio && cardioMin > 0 ? `&#127939; ${escapeHtml(cardio)} ${cardioMin}${t('MinUnit')}` : '',
-    abs ? `&#128170; ${escapeHtml(abs)}` : '',
+    abs ? `${lineIcon('abs')} ${escapeHtml(abs)}` : '',
   ].filter(Boolean).map(x => `<span class="today-chip">${x}</span>`).join('');
 
   // An unfinished workout for today is already offered by the Resume button above.

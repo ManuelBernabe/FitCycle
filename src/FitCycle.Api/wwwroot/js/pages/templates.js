@@ -4,6 +4,7 @@ import { t, dayName, muscleGroup, exerciseName as exTranslate } from '../l10n.js
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { escapeHtml, showAlert, showConfirm } from '../utils.js';
+import { icon } from '../icons.js';
 
 let templates = [];
 
@@ -154,7 +155,7 @@ function renderTemplates(container) {
         const dAbsReps = d.absReps || d.AbsReps || 0;
         let dayExtras = '';
         if (dCardio && dCardioMin > 0) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--accent);background:var(--warning-faint);padding:1px 6px;border-radius:8px;margin-right:4px;">&#127939; ${escapeHtml(dCardio)} ${dCardioMin}${t('MinUnit')}</span>`;
-        if (dAbs && (dAbsSets > 0 || dAbsReps > 0)) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--primary);background:var(--primary-faint);padding:1px 6px;border-radius:8px;">&#128170; ${escapeHtml(dAbs)} ${dAbsSets}×${dAbsReps}</span>`;
+        if (dAbs && (dAbsSets > 0 || dAbsReps > 0)) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--primary);background:var(--primary-faint);padding:1px 6px;border-radius:8px;">${icon('abs')} ${escapeHtml(dAbs)} ${dAbsSets}×${dAbsReps}</span>`;
 
         return `
           <div style="margin-bottom:8px;">

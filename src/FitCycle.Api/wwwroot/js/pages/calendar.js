@@ -3,6 +3,7 @@
 import { t, muscleGroup as mgTranslate } from '../l10n.js';
 import { api } from '../api.js';
 import { skeleton } from '../utils.js';
+import { icon } from '../icons.js';
 
 let currentMonth = null; // { year, month0 } where month0 is 0-based
 
@@ -92,9 +93,9 @@ async function loadCalendar() {
 
   container.innerHTML = `
     <div class="cal-nav">
-      <button id="cal-prev" class="btn btn-sm" aria-label="${t('PreviousMonth')}">&#9664;</button>
+      <button id="cal-prev" class="btn btn-sm" aria-label="${t('PreviousMonth')}">${icon('chevronLeft')}</button>
       <div class="cal-month-name">${monthName}</div>
-      <button id="cal-next" class="btn btn-sm" aria-label="${t('NextMonth')}">&#9654;</button>
+      <button id="cal-next" class="btn btn-sm" aria-label="${t('NextMonth')}">${icon('chevronRight')}</button>
     </div>
 
     <div class="cal-stats">

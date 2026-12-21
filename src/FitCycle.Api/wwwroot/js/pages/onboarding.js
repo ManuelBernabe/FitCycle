@@ -4,7 +4,7 @@
 import { t } from '../l10n.js';
 import { api } from '../api.js';
 import { auth } from '../auth.js';
-import { haptic, confetti, showAlert } from '../utils.js';
+import { haptic, confetti, showAlert, brandMark } from '../utils.js';
 
 const ONBOARDING_KEY = 'fitcycle_onboarding_done';
 
@@ -78,7 +78,7 @@ function renderStep() {
   if (step === 1) {
     container.innerHTML = `
       <div style="text-align:center;">
-        <div style="font-size:64px;margin-bottom:12px;">👋</div>
+        <div style="margin-bottom:12px;">${brandMark('onb-mark', '#84CC16')}</div>
         <h2 style="margin:0 0 8px;font-size:24px;">${t('OnbWelcomeTitle')}</h2>
         <p style="color:var(--text-light);margin-bottom:24px;">${t('OnbWelcomeDesc')}</p>
         <button class="btn btn-primary btn-block btn-lg" id="onb-next">${t('OnbStart')}</button>

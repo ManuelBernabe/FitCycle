@@ -5,6 +5,7 @@ import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } f
 import { api } from '../api.js';
 import { getSuggestions, clearCache } from '../exercises.js';
 import { escapeHtml, showConfirm, showPrompt, showAlert } from '../utils.js';
+import { icon } from '../icons.js';
 
 let dayNum = 0;
 let allMuscleGroups = [];
@@ -268,7 +269,7 @@ function buildUI() {
     </div>
 
     <div class="card" style="margin-bottom:10px;">
-      <div style="font-weight:bold;font-size:15px;margin-bottom:8px;">&#128170; ${t('Abs')}</div>
+      <div style="font-weight:bold;font-size:15px;margin-bottom:8px;">${icon('abs')} ${t('Abs')}</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <select id="abs-exercise" class="form-input" style="flex:1;min-width:120px;font-size:13px;">
           <option value="">— ${t('AbsExercise')} —</option>
