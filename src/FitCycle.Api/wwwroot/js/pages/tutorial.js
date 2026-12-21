@@ -238,6 +238,7 @@ export function render() {
               <div style="padding:4px 0;">Curl bíceps — S1: 12×15kg · S2: 10×17kg</div>
             </div>
           </div>
+          ${tip(t('TutSummaryTip1'))}
         `)}
 
         <!-- 8. Estadísticas -->

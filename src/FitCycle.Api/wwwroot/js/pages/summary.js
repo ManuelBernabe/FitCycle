@@ -2,7 +2,8 @@
 
 import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
-import { escapeHtml } from '../utils.js';
+import { escapeHtml, showAlert } from '../utils.js';
+import { renderShareCard, shareImage } from '../share-card.js';
 
 export function render() {
   const raw = sessionStorage.getItem('workout_summary');
@@ -55,6 +56,11 @@ export function render() {
           <div class="summary-stat-label">${t('TotalSets')}</div>
         </div>
       </div>
+      <div style="padding:0 16px;">
+        <button id="summary-share" class="btn btn-outline btn-block" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>${t('ShareAsImage')}
+        </button>
+      </div>
       <div class="page-content">
         <!-- PR Banner -->
         <div id="pr-banner" class="pr-banner" style="display:none;"></div>
@@ -105,10 +111,15 @@ export async function mount() {
   });
 
   // PRs + comparison against the previous session of the same routine day.
+  let sharePrs = [];
   try {
     const raw = sessionStorage.getItem('workout_summary');
     if (raw) {
       const data = JSON.parse(raw);
+      // Server PRs are known right away: build the image now so the button is
+      // ready almost instantly (the /workouts fallback below may add more).
+      sharePrs = Array.isArray(data.prs) ? data.prs.map(p => ({ name: p.exerciseName, weight: p.newMax })) : [];
+      prepareShare(data, sharePrs);
       const workouts = await api.get('/workouts').catch(() => []);
 
       // Server-side PRs from the POST /workouts response are the source of truth.
@@ -116,6 +127,7 @@ export async function mount() {
       let prs = Array.isArray(data.prs) && data.prs.length > 0
         ? data.prs.map(p => ({ name: p.exerciseName, weight: p.newMax, prev: p.previousMax }))
         : detectPRs(data.exercises, workouts || []);
+      if (prs && prs.length > sharePrs.length) prepareShare(data, prs);
       if (prs && prs.length > 0) {
         const prContainer = document.getElementById('pr-banner');
         if (prContainer) {
@@ -164,7 +176,82 @@ export async function mount() {
   }
 }
 
-export function destroy() {}
+export function destroy() {
+  shareBlob = null;
+  shareGen++;
+}
+
+// ── Share as image ──────────────────────────────────────────────────────────
+// The PNG is built ahead of time so the tap can open the share sheet straight
+// away: iOS Safari drops navigator.share() if the tap had to wait on async work.
+let shareBlob = null;
+let shareGen = 0;
+
+async function prepareShare(data, prs) {
+  const btn = document.getElementById('summary-share');
+  if (!btn) return;
+  const gen = ++shareGen;
+  try {
+    const blob = await renderShareCard(buildShareCard(data, prs));
+    if (gen !== shareGen) return; // a newer render (more PRs) superseded this one
+    shareBlob = blob;
+    btn.disabled = false;
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', onShareClick);
+    }
+  } catch (e) {
+    btn.style.display = 'none';
+  }
+}
+
+async function onShareClick() {
+  if (!shareBlob) return;
+  const d = new Date();
+  const name = `fitcycle-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.png`;
+  const result = await shareImage(shareBlob, name, t('WorkoutCompleted'));
+  if (result === 'downloaded') showAlert(t('ShareImageSaved'));
+}
+
+function buildShareCard(data, prs) {
+  const startedAt = new Date(data.startedAt);
+  const completedAt = new Date(data.completedAt);
+  const ms = completedAt - startedAt;
+  const min = Math.floor(ms / 60000);
+  const h = Math.floor(min / 60);
+  const duration = h > 0 ? `${h}h ${min % 60}${t('MinSuffix')}` : min > 0 ? `${min}${t('MinSuffix')}` : `${Math.floor(ms / 1000)}${t('SecSuffix')}`;
+  const volume = exercisesVolume(data.exercises);
+  const totalSets = data.exercises.reduce((acc, ex) => acc + (ex.sets || 0), 0);
+
+  const exercises = data.exercises.map(ex => {
+    let details = null;
+    try { details = typeof ex.setDetails === 'string' ? JSON.parse(ex.setDetails || '[]') : ex.setDetails; } catch (e) { details = null; }
+    let sets = ex.sets || 0;
+    let maxKg = Number(ex.weight) || 0;
+    if (Array.isArray(details) && details.length > 0) {
+      sets = details.length;
+      details.forEach(s => { if ((Number(s.weight) || 0) > maxKg) maxKg = Number(s.weight); });
+    }
+    const kg = maxKg > 0 ? ` · ${maxKg.toLocaleString()} kg` : '';
+    return { name: exTranslate(ex.exerciseName), detail: sets > 0 ? `${t('ShareSets', sets)}${kg}` : kg.replace(' · ', '') };
+  });
+
+  return {
+    title: t('WorkoutCompleted'),
+    subtitle: dayName(completedAt.getDay()),
+    dateLabel: completedAt.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+    stats: [
+      { value: duration, label: t('Duration') },
+      { value: volume > 0 ? `${volume.toLocaleString()} kg` : '—', label: t('SessionVolume') },
+      { value: data.exercises.length, label: t('ShareExercisesLabel') },
+      { value: totalSets, label: t('TotalSets') },
+    ],
+    prsTitle: t('NewPR'),
+    prs: (prs || []).map(p => t('PRExercise', exTranslate(p.name), Number(p.weight).toLocaleString())),
+    exercises,
+    moreLabel: t('ShareMoreExercises'),
+  };
+}
 
 /** Total kg moved: sum of reps × weight across every set (setDetails preferred). */
 function exercisesVolume(exs) {

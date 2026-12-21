@@ -571,6 +571,11 @@ const Strings = {
   NewPR:           { es: '¡Nuevo récord personal!',             en: 'New personal record!',            fr: 'Nouveau record personnel !' },
   PRExercise:      { es: '{0}: {1} kg',                         en: '{0}: {1} kg',                     fr: '{0} : {1} kg' },
   OneRM:           { es: '1RM',                                  en: '1RM',                             fr: '1RM' },
+  ShareAsImage:    { es: 'Compartir como imagen',              en: 'Share as image',                  fr: 'Partager en image' },
+  ShareImageSaved: { es: 'Imagen descargada. Ya puedes compartirla.', en: 'Image downloaded. You can share it now.', fr: 'Image téléchargée. Vous pouvez la partager.' },
+  ShareSets:       { es: '{0} series',                           en: '{0} sets',                        fr: '{0} séries' },
+  ShareExercisesLabel: { es: 'Ejercicios',                       en: 'Exercises',                       fr: 'Exercices' },
+  ShareMoreExercises:  { es: '+{0} ejercicios más',              en: '+{0} more exercises',             fr: '+{0} exercices de plus' },
   OneRMTooltip:    { es: 'Repetición máxima estimada (fórmula Epley)', en: 'Estimated 1-rep max (Epley formula)', fr: 'Max estimé à 1 rép (formule Epley)' },
   StreakDays:      { es: 'días seguidos',                        en: 'days in a row',                   fr: 'jours d\'affilée' },
   StreakCelebration: { es: '¡Sigue así! Llevas un buen ritmo.', en: 'Keep going! Great pace.',         fr: 'Continue ! Bon rythme.' },
@@ -792,6 +797,7 @@ const Strings = {
   // Summary
   TutSummaryTitle:     { es: 'Resumen del entrenamiento',                en: 'Workout Summary',                   fr: "Résumé de l'entraînement" },
   TutSummaryDesc:      { es: 'Al terminar, ve un resumen completo con duración, ejercicios, series y récords personales. Incluye un desglose detallado por ejercicio mostrando cada serie con su peso.', en: 'After finishing, see a full summary: duration, exercises, sets and personal records. Includes a detailed per-exercise breakdown showing each set with weight.', fr: "Résumé complet : durée, exercices, séries et records personnels. Détail par exercice avec chaque série." },
+  TutSummaryTip1:      { es: 'Toca «Compartir como imagen» para enviar tu entreno por WhatsApp, Instagram o guardarlo en Fotos: una tarjeta con la duración, el volumen, tus récords y los ejercicios.', en: 'Tap "Share as image" to send your workout via WhatsApp, Instagram or save it to Photos: a card with duration, volume, your records and exercises.', fr: "Touchez « Partager en image » pour envoyer votre séance par WhatsApp, Instagram ou l'enregistrer dans Photos : une carte avec la durée, le volume, vos records et les exercices." },
   TutWorkoutComplete:  { es: '¡Entrenamiento completado!',               en: 'Workout Complete!',                 fr: 'Entraînement terminé !' },
   TutExerciseBreakdown:{ es: 'Desglose por ejercicio',                   en: 'Exercise breakdown',                fr: 'Détail par exercice' },
 
