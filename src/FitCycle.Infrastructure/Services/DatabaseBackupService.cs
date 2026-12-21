@@ -228,10 +228,15 @@ public class DatabaseBackupService
                 workouts = await _db.WorkoutSessions.CountAsync(),
             };
             var fileName = $"fitcycle_{now:yyyyMMdd_HHmm}.zip";
+            // Railway sets these; naming the source tells copies from different environments apart.
+            var source = string.Join(" / ", new[] { Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME"),
+                Environment.GetEnvironmentVariable("RAILWAY_SERVICE_NAME") }.Where(v => !string.IsNullOrWhiteSpace(v)));
+            if (source.Length == 0) source = Environment.MachineName;
             var attach = gz.LongLength <= MaxAttachmentBytes;
             var html = $@"<div style=""font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px"">
 <h2 style=""color:#512BD4"">Copia de seguridad de FitCycle</h2>
-<p><strong>Fecha:</strong> {now:yyyy-MM-dd HH:mm} UTC<br>
+<p><strong>Origen:</strong> {System.Net.WebUtility.HtmlEncode(source)}<br>
+<strong>Fecha:</strong> {now:yyyy-MM-dd HH:mm} UTC<br>
 <strong>Usuarios:</strong> {counts.users} · <strong>Entrenamientos:</strong> {counts.workouts}<br>
 <strong>Tamaño:</strong> {rawSize / 1024.0:0.#} KB (comprimida {gz.LongLength / 1024.0:0.#} KB)</p>
 {(attach
@@ -239,7 +244,7 @@ public class DatabaseBackupService
     : "<p style=\"color:#dc3545\"><strong>La copia es demasiado grande para adjuntarla.</strong> Descárgala desde Admin › Copias de seguridad.</p>")}
 </div>";
             await _email.SendWithAttachmentAsync(recipient,
-                $"FitCycle · copia de seguridad {now:yyyy-MM-dd}", html,
+                $"FitCycle · copia de seguridad {now:yyyy-MM-dd} ({source})", html,
                 attach ? new EmailAttachment(fileName, gz, "application/zip") : null);
 
             var ok = new OffsiteStatus(now, now, attach ? null : "Copia demasiado grande para adjuntar", recipient, gz.LongLength, attach);
