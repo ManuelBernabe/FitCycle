@@ -56,7 +56,7 @@ export function render() {
           <div class="summary-stat-label">${t('TotalSets')}</div>
         </div>
       </div>
-      <div style="padding:0 16px;">
+      <div class="summary-share-wrap" style="padding:0 16px;">
         <button id="summary-share" class="btn btn-outline btn-block" disabled>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>${t('ShareAsImage')}
         </button>

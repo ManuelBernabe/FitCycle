@@ -222,9 +222,12 @@ export async function mount() {
     `;
 
     // Weekly sets per muscle group (filled by renderMgVolume after insertion)
+    // Annual heatmap (own request for a full year of dates; filled after insertion).
+    // On tablets it goes first, full width, and the cards below flow in two columns.
+    const wide = window.matchMedia('(min-width: 768px)').matches;
+    if (wide) html += `<div id="heatmap" class="card mb-8"></div>`;
     html += `<div id="mg-volume" class="card mb-8"></div>`;
-    // Annual heatmap (own request for a full year of dates; filled after insertion)
-    html += `<div id="heatmap" class="card mb-8"></div>`;
+    if (!wide) html += `<div id="heatmap" class="card mb-8"></div>`;
 
     // Recent workout history — FIRST, before any chart: each day shows the
     // muscle groups trained (colored chips), exercise count, duration, volume.

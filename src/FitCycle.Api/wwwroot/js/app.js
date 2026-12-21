@@ -118,6 +118,9 @@ function renderShell(route, routeName, params) {
 
   let html = '';
 
+  // Lets CSS size each page for tablets (body[data-route="workout"] …).
+  document.body.dataset.route = routeName;
+
   // Header
   if (route.header) {
     const username = auth.getUsername() || '?';

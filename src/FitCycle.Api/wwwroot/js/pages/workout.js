@@ -459,6 +459,7 @@ function renderExercise() {
       ` : ''}
 
       <div class="card workout-exercise">
+        <div class="wk-col-info">
         <div style="display:flex;align-items:center;gap:12px;text-align:left;margin-bottom:6px;">
           <div id="workout-exercise-image" class="workout-exercise-image" style="margin:0;flex-shrink:0;cursor:pointer;position:relative;" title="${t('ChangeImage')}">
             ${exImage
@@ -493,6 +494,8 @@ function renderExercise() {
           <button id="workout-history-btn" class="video-btn" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;background:var(--primary);color:#fff;" title="${t('ExerciseHistory')}">📊 ${t('ExerciseHistory')}</button>
         </div>
 
+        </div>
+        <div class="wk-col-sets">
         <div class="set-indicator" style="margin:6px 0;">${setDots}</div>
 
         ${currentSet === 0 ? `<div id="warmup-box">${buildWarmupBox(ex, currentSetData.weight)}</div>` : ''}
@@ -600,9 +603,10 @@ function renderExercise() {
             <button id="timer-reset" class="btn btn-sm" style="background:#6c757d;color:#fff;padding:4px 10px;border-radius:8px;font-size:11px;">${t('Reset')}</button>
           </div>
         </div>
+        </div>
       </div>
 
-      <div style="position:fixed;left:0;right:0;bottom:0;z-index:100;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);padding:8px 20px calc(env(safe-area-inset-bottom, 0px) + 8px);box-shadow:0 -4px 14px rgba(0,0,0,0.12);">
+      <div class="workout-bottom-nav" style="position:fixed;left:0;right:0;bottom:0;z-index:100;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);padding:8px 20px calc(env(safe-area-inset-bottom, 0px) + 8px);box-shadow:0 -4px 14px rgba(0,0,0,0.12);">
         <button id="workout-prev" class="btn btn-outline" style="padding:10px;background:var(--card-bg);" ${currentIndex === 0 && currentSet === 0 ? 'disabled' : ''}>
           ${currentSet > 0 ? t('PrevSet') : t('Previous')}
         </button>

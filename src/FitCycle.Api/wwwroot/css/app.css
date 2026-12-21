@@ -1547,24 +1547,85 @@ body {
   to { opacity: 0; }
 }
 
-/* ===== Responsive tablet ===== */
+/* ===== Tablet (iPad & co.) =====
+   Full-width chrome, content in a centred column up to 1040px, two-column grids
+   where cards are independent, centred dialogs instead of bottom sheets, and a
+   two-column workout screen in landscape. Pages are told apart by
+   body[data-route] (set by the router). */
 @media (min-width: 768px) {
-  body {
-    max-width: 600px;
-  }
+  body { max-width: none; }
+  .header, .tab-bar { max-width: none; }
+  .header { padding-left: 24px; padding-right: 24px; }
+  .tab-bar { justify-content: center; }
+  .tab-bar .tab { flex: 0 1 150px; }
 
-  .header,
-  .tab-bar {
-    max-width: 600px;
-  }
+  .page-content { max-width: 1040px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+  /* Forms and single-flow pages read better narrower. */
+  body[data-route="account"] .page-content,
+  body[data-route="ai"] .page-content,
+  body[data-route="editday"] .page-content,
+  body[data-route="calendar"] .page-content,
+  body[data-route="tutorial"] .page-content,
+  body[data-route="onboarding"] .page-content,
+  body[data-route="workout"] .page-content { max-width: 760px; }
 
-  .modal-content {
-    max-width: 600px;
-  }
+  /* Dialogs: centred cards. */
+  .modal-overlay { align-items: center; }
+  .modal-content { max-width: 560px; border-radius: 20px; max-height: 85vh; margin: 24px; }
+  .modal-content::before { display: none; }
+  .login-card { max-width: 420px; }
 
-  .login-card {
-    max-width: 400px;
+  /* Home: Hoy, stats and shortcuts on the left; goals on the right. */
+  .home-hero { border-radius: 0 0 32px 32px; }
+  .home-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
   }
+  .home-content > * { grid-column: 1; margin-top: 0 !important; margin-bottom: 0 !important; }
+  .home-content > .home-resume-btn,
+  .home-content > .home-discard-btn { grid-column: 1 / -1; }
+  .home-content > #home-goals { grid-column: 2; grid-row: span 3; }
+
+  /* Routines / templates: two cards per row. */
+  #routines-list, #templates-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  #routines-list > *, #templates-list > * { margin: 0 !important; min-width: 0; }
+  #routines-list > :not(.day-card), #templates-list > :not(.card) { grid-column: 1 / -1; }
+
+  /* Stats: summary tiles and the year heatmap full width, then the cards flow
+     in two independent columns (a long history list does not leave holes). */
+  #stats-content { columns: 2; column-gap: 14px; }
+  #stats-content > * { break-inside: avoid; margin: 0 0 14px !important; }
+  #stats-content > .stat-grid, #stats-content > #heatmap, #stats-content > .empty-state { column-span: all; }
+
+  /* Summary: four tiles in a row. */
+  .summary-hero { border-radius: 0 0 32px 32px; }
+  .summary-stats { grid-template-columns: repeat(4, 1fr) !important; max-width: 1040px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  .summary-share-wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px !important; }
+
+  /* Workout bottom bar lines up with the content column. */
+  .workout-bottom-nav { max-width: 760px; margin: 0 auto; border-radius: 16px 16px 0 0; }
+  .workout-exercise-image { width: 150px; height: 150px; }
+}
+
+/* Landscape tablets: the exercise on the left, the set to log on the right. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  body[data-route="workout"] .page-content { max-width: 1100px; }
+  .workout-bottom-nav { max-width: 1100px; }
+  .workout-exercise {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 0 28px;
+    align-items: start;
+  }
+  .wk-col-info .workout-exercise-image { width: 200px; height: 200px; }
+  .wk-col-sets { border-left: 1px solid var(--border-light); padding-left: 24px; }
 }
 
 /* ===== Safe area ===== */
