@@ -30,7 +30,7 @@ export function render() {
     <div class="page no-tabs">
       <div class="page-content" style="max-width:480px;margin:0 auto;">
         <div id="onboarding-progress" style="display:flex;gap:4px;margin-bottom:18px;">
-          ${[1, 2, 3, 4, 5].map(s => `<div class="onb-bar" data-s="${s}" style="flex:1;height:4px;border-radius:2px;background:#e0e0e0;"></div>`).join('')}
+          ${[1, 2, 3, 4, 5].map(s => `<div class="onb-bar" data-s="${s}" style="flex:1;height:4px;border-radius:2px;background:var(--surface-2);"></div>`).join('')}
         </div>
         <div id="onboarding-step"></div>
       </div>
@@ -66,7 +66,7 @@ export function destroy() {}
 function setProgress() {
   document.querySelectorAll('.onb-bar').forEach((bar) => {
     const s = parseInt(bar.dataset.s);
-    bar.style.background = s <= step ? 'var(--primary, #512BD4)' : '#e0e0e0';
+    bar.style.background = s <= step ? 'var(--primary)' : 'var(--border)';
   });
 }
 

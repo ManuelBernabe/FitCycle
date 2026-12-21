@@ -170,7 +170,7 @@ export async function mount() {
                 <div class="bar-row">
                   <div class="bar-label">${weekLabel}</div>
                   <div class="bar-track">
-                    <div class="bar-fill" style="width:${barWidth.toFixed(0)}%;background:#512BD4;"></div>
+                    <div class="bar-fill" style="width:${barWidth.toFixed(0)}%;background:var(--primary);"></div>
                   </div>
                   <div class="bar-value">${w.count}</div>
                 </div>

@@ -115,7 +115,7 @@ export function render() {
 
         <!-- Export -->
         <div class="account-section">
-          <button id="account-export-csv" class="btn btn-outline btn-block" style="color:#0d6efd;border-color:#0d6efd;">📥 ${t('ExportCsv')}</button>
+          <button id="account-export-csv" class="btn btn-outline btn-block" style="color:var(--info);border-color:var(--info);">📥 ${t('ExportCsv')}</button>
         </div>
 
         <div class="divider"></div>
@@ -123,7 +123,7 @@ export function render() {
         <!-- Logout -->
         <div class="account-section">
           <button id="account-logout" class="btn btn-danger btn-block">${t('Logout')}</button>
-          <button id="account-logout-all" class="btn btn-outline btn-block" style="margin-top:8px;color:#dc3545;border-color:#dc3545;">${t('LogoutAllDevices')}</button>
+          <button id="account-logout-all" class="btn btn-outline btn-block" style="margin-top:8px;color:var(--danger);border-color:var(--danger);">${t('LogoutAllDevices')}</button>
         </div>
 
         <!-- Admin tools (all Superusers) -->
@@ -132,8 +132,8 @@ export function render() {
         <div class="account-section">
           <div class="account-section-title">${t('AdminPanel')}</div>
           <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-            <button id="admin-panel-btn" class="btn btn-outline btn-sm" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;color:#512BD4;border-color:#512BD4;">${t('AdminPanel')}</button>
-            <button id="download-db-btn" class="btn btn-outline btn-sm" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;color:#ff8c00;border-color:#ff8c00;">${t('DownloadDb')}</button>
+            <button id="admin-panel-btn" class="btn btn-outline btn-sm" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;color:var(--primary);border-color:var(--primary);">${t('AdminPanel')}</button>
+            <button id="download-db-btn" class="btn btn-outline btn-sm" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;color:var(--warning);border-color:var(--warning);">${t('DownloadDb')}</button>
           </div>
         </div>
         ` : ''}
@@ -417,19 +417,19 @@ async function load2FAStatus() {
     const status = await api.get('/me/2fa/status');
     if (status.enabled) {
       container.innerHTML = `
-        <div style="color:#28a745;font-weight:bold;margin-bottom:8px;">${t('TwoFAEnabled')}</div>
+        <div style="color:var(--success);font-weight:bold;margin-bottom:8px;">${t('TwoFAEnabled')}</div>
         <button id="disable-2fa-btn" class="btn btn-outline btn-block" style="color:var(--danger,#dc3545);border-color:var(--danger,#dc3545);">${t('Disable2FA')}</button>
       `;
       container.querySelector('#disable-2fa-btn')?.addEventListener('click', showDisable2FAModal);
     } else {
       container.innerHTML = `
-        <div style="color:#999;margin-bottom:8px;">${t('TwoFADisabled')}</div>
+        <div style="color:var(--text-muted);margin-bottom:8px;">${t('TwoFADisabled')}</div>
         <button id="enable-2fa-btn" class="btn btn-primary btn-block">${t('Enable2FA')}</button>
       `;
       container.querySelector('#enable-2fa-btn')?.addEventListener('click', startSetup2FA);
     }
   } catch {
-    container.innerHTML = `<div style="color:#999;">${t('TwoFADisabled')}</div>`;
+    container.innerHTML = `<div style="color:var(--text-muted);">${t('TwoFADisabled')}</div>`;
   }
 }
 
@@ -456,12 +456,12 @@ function show2FASetupModal(setup) {
         <div class="modal-title">${t('Enable2FA')}</div>
         <button class="modal-close" id="modal-close">&times;</button>
       </div>
-      <p style="font-size:13px;color:#555;line-height:1.5;margin:0 0 12px;">${t('ScanQRCode')}</p>
+      <p style="font-size:13px;color:var(--text-light);line-height:1.5;margin:0 0 12px;">${t('ScanQRCode')}</p>
       <div id="qrcode-container" style="display:flex;justify-content:center;margin:12px 0;"></div>
-      <p style="font-size:12px;color:#888;margin:8px 0 4px;">${t('ManualEntry')}</p>
-      <div style="background:#f5f5f5;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:14px;word-break:break-all;text-align:center;user-select:all;cursor:pointer;" id="manual-secret" title="Click to copy">${setup.secret}</div>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;">${t('ManualEntry')}</p>
+      <div style="background:var(--surface-2);padding:8px 12px;border-radius:6px;font-family:monospace;font-size:14px;word-break:break-all;text-align:center;user-select:all;cursor:pointer;" id="manual-secret" title="Click to copy">${setup.secret}</div>
       <div class="divider" style="margin:16px 0;"></div>
-      <p style="font-size:13px;color:#555;margin:0 0 8px;">${t('EnterCodeFromApp')}</p>
+      <p style="font-size:13px;color:var(--text-light);margin:0 0 8px;">${t('EnterCodeFromApp')}</p>
       <input id="setup-2fa-code" class="form-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" style="text-align:center;font-size:20px;letter-spacing:4px;">
       <div id="setup-2fa-error" style="color:var(--danger,#dc3545);font-size:13px;margin-top:4px;display:none;"></div>
       <button id="setup-2fa-confirm" class="btn btn-primary btn-block" style="margin-top:12px;">${t('Verify')}</button>
@@ -522,8 +522,8 @@ function showRecoveryCodesModal(codes) {
       <div class="modal-header">
         <div class="modal-title">${t('RecoveryCodes')}</div>
       </div>
-      <p style="font-size:13px;color:#dc3545;line-height:1.5;margin:0 0 12px;font-weight:500;">${t('RecoveryCodesWarning')}</p>
-      <div style="background:#f5f5f5;padding:12px;border-radius:8px;font-family:monospace;font-size:15px;line-height:2;text-align:center;user-select:all;">
+      <p style="font-size:13px;color:var(--danger);line-height:1.5;margin:0 0 12px;font-weight:500;">${t('RecoveryCodesWarning')}</p>
+      <div style="background:var(--surface-2);padding:12px;border-radius:8px;font-family:monospace;font-size:15px;line-height:2;text-align:center;user-select:all;">
         ${codes.join('<br>')}
       </div>
       <button id="copy-recovery-codes" class="btn btn-outline btn-block" style="margin-top:12px;">${t('Copy')}</button>
@@ -551,7 +551,7 @@ function showDisable2FAModal() {
         <div class="modal-title">${t('Disable2FA')}</div>
         <button class="modal-close" id="modal-close">&times;</button>
       </div>
-      <p style="font-size:13px;color:#555;margin:0 0 12px;">${t('EnterPasswordToDisable')}</p>
+      <p style="font-size:13px;color:var(--text-light);margin:0 0 12px;">${t('EnterPasswordToDisable')}</p>
       <input id="disable-2fa-password" class="form-input" type="password" placeholder="${t('Password')}">
       <div id="disable-2fa-error" style="color:var(--danger,#dc3545);font-size:13px;margin-top:4px;display:none;"></div>
       <button id="disable-2fa-confirm" class="btn btn-danger btn-block" style="margin-top:12px;">${t('Disable2FA')}</button>
@@ -697,7 +697,7 @@ function renderUsers(container) {
           <div class="user-row-email">${uEmail}</div>
         </div>
         <div class="user-row-actions" style="flex-wrap:wrap;gap:2px;">
-          <button class="btn btn-sm btn-ghost" style="color:#512BD4;font-size:11px;padding:4px 6px;" data-login-as="${uId}" data-username="${uName}">${t('LoginAs')}</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--primary);font-size:11px;padding:4px 6px;" data-login-as="${uId}" data-username="${uName}">${t('LoginAs')}</button>
           <button class="btn btn-sm btn-ghost" style="font-size:11px;padding:4px 6px;" data-edit-user="${uId}">${t('Edit')}</button>
           <button class="btn btn-sm btn-ghost" style="color:var(--danger,#dc3545);font-size:11px;padding:4px 6px;" data-delete-user="${uId}" data-username="${uName}">${t('DeleteUserBtn')}</button>
         </div>

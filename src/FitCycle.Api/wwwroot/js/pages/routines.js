@@ -129,10 +129,10 @@ function renderDays(container) {
     const dayAbsReps = dayData?.absReps || dayData?.AbsReps || 0;
     let extrasBadges = '';
     if (dayCardio && dayCardioMin > 0) {
-      extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#e67e22;background:#fff3e0;padding:2px 8px;border-radius:10px;">&#127939; ${escapeHtml(dayCardio)} ${dayCardioMin}${t('MinUnit')}</span>`;
+      extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--accent);background:var(--warning-faint);padding:2px 8px;border-radius:10px;">&#127939; ${escapeHtml(dayCardio)} ${dayCardioMin}${t('MinUnit')}</span>`;
     }
     if (dayAbs && (dayAbsSets > 0 || dayAbsReps > 0)) {
-      extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#512BD4;background:#f3f0fc;padding:2px 8px;border-radius:10px;">&#128170; ${escapeHtml(dayAbs)} ${dayAbsSets}×${dayAbsReps}</span>`;
+      extrasBadges += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--primary);background:var(--primary-faint);padding:2px 8px;border-radius:10px;">&#128170; ${escapeHtml(dayAbs)} ${dayAbsSets}×${dayAbsReps}</span>`;
     }
 
     html += `
@@ -283,7 +283,7 @@ async function showImportModal() {
 
     // Disable and show progress
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = t('Importing'); }
-    if (statusEl) { statusEl.style.color = '#512BD4'; statusEl.textContent = t('Importing'); }
+    if (statusEl) { statusEl.style.color = 'var(--primary)'; statusEl.textContent = t('Importing'); }
 
     // Read the file EAGERLY into memory before building the form. iOS Safari keeps the
     // picked File as a lazy handle; if iCloud/Files invalidates it, the upload silently
@@ -423,7 +423,7 @@ async function showCopyModal() {
     if (!await showConfirm(t('ConfirmCopyRoutines'))) return;
 
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = t('CopyingRoutines'); }
-    if (statusEl) { statusEl.style.color = '#512BD4'; statusEl.textContent = t('CopyingRoutines'); }
+    if (statusEl) { statusEl.style.color = 'var(--primary)'; statusEl.textContent = t('CopyingRoutines'); }
 
     try {
       const result = await api.post('/routines/copy', { sourceUserId, targetUserId });

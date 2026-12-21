@@ -44,7 +44,7 @@ export function render() {
           <div class="account-section-title">${t('AutoPopulateImagesTitle')}</div>
           <div class="card">
             <p style="font-size:13px;color:var(--text-light);margin-bottom:8px;">${t('AutoPopulateImagesDesc')}</p>
-            <button id="auto-populate-images-btn" class="btn btn-outline" style="width:100%;color:#512BD4;border-color:#512BD4;">${t('AutoPopulateImagesBtn')}</button>
+            <button id="auto-populate-images-btn" class="btn btn-outline" style="width:100%;color:var(--primary);border-color:var(--primary);">${t('AutoPopulateImagesBtn')}</button>
             <div id="auto-populate-status" class="status-text mt-8"></div>
           </div>
         </div>
@@ -55,14 +55,14 @@ export function render() {
         <div class="account-section">
           <div class="account-section-title">${t('Backups')}</div>
           <div style="display:flex;gap:8px;margin-bottom:8px;">
-            <button id="create-backup-btn" class="btn btn-outline" style="flex:1;color:#28a745;border-color:#28a745;">${t('CreateBackup')}</button>
+            <button id="create-backup-btn" class="btn btn-outline" style="flex:1;color:var(--success);border-color:var(--success);">${t('CreateBackup')}</button>
           </div>
           <div id="offsite-box" style="background:var(--card-bg,#f6f4fd);border:1px solid rgba(81,43,212,0.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
             <div style="font-weight:600;font-size:14px;margin-bottom:4px;">&#9729;&#65039; ${t('OffsiteBackups')}</div>
             <div id="offsite-status" style="font-size:13px;line-height:1.45;color:var(--text-secondary,#666);min-width:0;overflow-wrap:anywhere;">${t('Loading')}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
-            <button id="offsite-send-btn" class="btn btn-outline btn-block" style="color:#512BD4;border-color:#512BD4;white-space:normal;">&#128231; ${t('SendBackupNow')}</button>
+            <button id="offsite-send-btn" class="btn btn-outline btn-block" style="color:var(--primary);border-color:var(--primary);white-space:normal;">&#128231; ${t('SendBackupNow')}</button>
             <button id="backup-upload-btn" class="btn btn-outline btn-block" style="white-space:normal;">&#11014;&#65039; ${t('UploadBackup')}</button>
             <input id="backup-upload-input" type="file" accept=".zip,.db,.gz,application/zip,application/gzip,application/octet-stream" style="display:none;">
           </div>
@@ -224,8 +224,8 @@ async function loadBackups() {
             <div class="backup-meta">${date} — ${sizeMB} MB</div>
           </div>
           <div class="backup-actions">
-            <button class="btn btn-sm btn-ghost" style="color:#512BD4;" data-download-backup="${escapeHtml(b.name)}">${t('Download')}</button>
-            <button class="btn btn-sm btn-ghost" style="color:#ff8c00;" data-restore-backup="${escapeHtml(b.name)}">${t('RestoreBackup')}</button>
+            <button class="btn btn-sm btn-ghost" style="color:var(--primary);" data-download-backup="${escapeHtml(b.name)}">${t('Download')}</button>
+            <button class="btn btn-sm btn-ghost" style="color:var(--warning);" data-restore-backup="${escapeHtml(b.name)}">${t('RestoreBackup')}</button>
           </div>
         </div>
       `;
@@ -278,7 +278,7 @@ async function loadOffsiteStatus() {
     const s = await api.get('/admin/backup/offsite');
     const lines = [];
     if (!s.emailConfigured) {
-      lines.push(`<span style="color:#dc3545;font-weight:600;">${t('OffsiteNoEmail')}</span>`);
+      lines.push(`<span style="color:var(--danger);font-weight:600;">${t('OffsiteNoEmail')}</span>`);
     } else {
       lines.push(t('OffsiteRecipient', escapeHtml(s.recipient || '—')));
       lines.push(t('OffsiteLast', fmtDate(s.lastSuccessAt)));
@@ -290,7 +290,7 @@ async function loadOffsiteStatus() {
       }
       if (s.lastError) {
         lines.push(t('OffsiteLastAttempt', fmtDate(s.lastAttemptAt)));
-        lines.push(`<span style="color:#dc3545;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(s.lastError)}</span>`);
+        lines.push(`<span style="color:var(--danger);overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(s.lastError)}</span>`);
       }
     }
     el.innerHTML = lines.join('<br>');

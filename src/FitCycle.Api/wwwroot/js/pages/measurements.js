@@ -119,10 +119,10 @@ function renderContent(container, measurements) {
   // Active field inputs
   const fieldInputs = FIELDS.filter(f => activeFields.includes(f.key)).map(f => `
     <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-      <label style="font-size:13px;color:#333;min-width:100px;font-weight:500;">${t(f.label)}</label>
+      <label style="font-size:13px;color:var(--text);min-width:100px;font-weight:500;">${t(f.label)}</label>
       <input type="number" id="meas-${f.key}" class="form-input" placeholder="0" step="${f.step}" min="0"
         style="font-size:14px;padding:6px 8px;flex:1;">
-      <span style="font-size:12px;color:#999;min-width:24px;">${f.unit}</span>
+      <span style="font-size:12px;color:var(--text-muted);min-width:24px;">${f.unit}</span>
     </div>
   `).join('');
 
@@ -130,8 +130,8 @@ function renderContent(container, measurements) {
     <div class="card mb-8">
       <div class="card-title mb-8">${t('AddMeasurement')}</div>
       <div style="margin-bottom:10px;">
-        <label style="font-size:11px;color:#666;display:block;margin-bottom:4px;">${t('MeasSelectFields')}</label>
-        <select id="meas-field-select" multiple size="4" style="width:100%;font-size:13px;padding:4px;border:1px solid #ccc;border-radius:8px;">
+        <label style="font-size:11px;color:var(--text-light);display:block;margin-bottom:4px;">${t('MeasSelectFields')}</label>
+        <select id="meas-field-select" multiple size="4" style="width:100%;font-size:13px;padding:4px;border:1px solid var(--border);border-radius:8px;">
           ${fieldOptions}
         </select>
       </div>
@@ -139,7 +139,7 @@ function renderContent(container, measurements) {
         ${fieldInputs}
       </div>
       <div style="margin-top:8px;">
-        <label style="font-size:11px;color:#666;">${t('MeasNotes')}</label>
+        <label style="font-size:11px;color:var(--text-light);">${t('MeasNotes')}</label>
         <input type="text" id="meas-notes" class="form-input" placeholder="..." style="font-size:14px;padding:6px 8px;">
       </div>
       <button id="meas-save" class="btn btn-primary btn-block mt-8">${t('Save')}</button>
@@ -162,14 +162,14 @@ function renderContent(container, measurements) {
       const summary = values.length > 0 ? values.join(' | ') : '—';
 
       return `
-        <div class="exercise-row" style="padding:8px 0;border-bottom:1px solid #f0f0f0;">
+        <div class="exercise-row" style="padding:8px 0;border-bottom:1px solid var(--border-light);">
           <div style="flex:1;min-width:0;">
             <div style="font-weight:600;font-size:14px;">${date}</div>
-            <div style="font-size:12px;color:#666;margin-top:2px;overflow-wrap:break-word;">${summary}</div>
-            ${m.notes ? `<div style="font-size:11px;color:#999;margin-top:2px;font-style:italic;">${escapeHtml(m.notes)}</div>` : ''}
+            <div style="font-size:12px;color:var(--text-light);margin-top:2px;overflow-wrap:break-word;">${summary}</div>
+            ${m.notes ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;font-style:italic;">${escapeHtml(m.notes)}</div>` : ''}
           </div>
           <button class="btn-delete-meas" data-meas-id="${m.id || m.Id}"
-            style="background:none;border:none;color:#dc3545;font-size:16px;cursor:pointer;padding:4px 8px;flex-shrink:0;">&#10005;</button>
+            style="background:none;border:none;color:var(--danger);font-size:16px;cursor:pointer;padding:4px 8px;flex-shrink:0;">&#10005;</button>
         </div>
       `;
     }).join('');

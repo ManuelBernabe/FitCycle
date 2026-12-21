@@ -13,7 +13,7 @@ export function render() {
       <div class="page-content">
         <div class="flex items-center justify-between">
           <div class="section-title">${t('RoutineTemplates')}</div>
-          <button id="save-template-btn" class="btn btn-sm btn-outline" style="color:#512BD4;font-size:12px;">+ ${t('SaveTemplate')}</button>
+          <button id="save-template-btn" class="btn btn-sm btn-outline" style="color:var(--primary);font-size:12px;">+ ${t('SaveTemplate')}</button>
         </div>
         <div class="section-subtitle" id="templates-subtitle"></div>
         <div id="templates-list">
@@ -84,7 +84,7 @@ function renderTemplates(container) {
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
             <button class="btn btn-sm btn-ghost" style="font-size:11px;" data-view-tmpl="${tmpl.id}">${t('ViewDetails')}</button>
-            <button class="btn btn-sm btn-ghost" style="color:#512BD4;font-size:11px;" data-apply-tmpl="${tmpl.id}" data-name="${tmpl.name}">${t('ApplyTemplate')}</button>
+            <button class="btn btn-sm btn-ghost" style="color:var(--primary);font-size:11px;" data-apply-tmpl="${tmpl.id}" data-name="${tmpl.name}">${t('ApplyTemplate')}</button>
             <button class="btn btn-sm btn-ghost" style="color:var(--danger,#dc3545);font-size:11px;" data-delete-tmpl="${tmpl.id}">${t('DeleteTemplate')}</button>
           </div>
         </div>
@@ -135,10 +135,10 @@ function renderTemplates(container) {
             const tp = details[0].tempoPos || 0;
             const tn = details[0].tempoNeg || 0;
             const grip = details[0].grip || '';
-            if (tp > 0 || tn > 0) extraInfo += ` <span style="font-size:10px;color:#512BD4;background:#f3f0fc;padding:1px 4px;border-radius:4px;">&#8593;${tp}s ${t('TempoAsc')} &#8595;${tn}s ${t('TempoDesc')}</span>`;
+            if (tp > 0 || tn > 0) extraInfo += ` <span style="font-size:10px;color:var(--primary);background:var(--primary-faint);padding:1px 4px;border-radius:4px;">&#8593;${tp}s ${t('TempoAsc')} &#8595;${tn}s ${t('TempoDesc')}</span>`;
             if (grip) {
               const gripKey = 'Grip' + grip.charAt(0).toUpperCase() + grip.slice(1).toLowerCase();
-              extraInfo += ` <span style="font-size:10px;color:#e67e22;background:#fff3e0;padding:1px 4px;border-radius:4px;">&#9994; ${t(gripKey) || grip}</span>`;
+              extraInfo += ` <span style="font-size:10px;color:var(--accent);background:var(--warning-faint);padding:1px 4px;border-radius:4px;">&#9994; ${t(gripKey) || grip}</span>`;
             }
           }
 
@@ -153,8 +153,8 @@ function renderTemplates(container) {
         const dAbsSets = d.absSets || d.AbsSets || 0;
         const dAbsReps = d.absReps || d.AbsReps || 0;
         let dayExtras = '';
-        if (dCardio && dCardioMin > 0) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#e67e22;background:#fff3e0;padding:1px 6px;border-radius:8px;margin-right:4px;">&#127939; ${escapeHtml(dCardio)} ${dCardioMin}${t('MinUnit')}</span>`;
-        if (dAbs && (dAbsSets > 0 || dAbsReps > 0)) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#512BD4;background:#f3f0fc;padding:1px 6px;border-radius:8px;">&#128170; ${escapeHtml(dAbs)} ${dAbsSets}×${dAbsReps}</span>`;
+        if (dCardio && dCardioMin > 0) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--accent);background:var(--warning-faint);padding:1px 6px;border-radius:8px;margin-right:4px;">&#127939; ${escapeHtml(dCardio)} ${dCardioMin}${t('MinUnit')}</span>`;
+        if (dAbs && (dAbsSets > 0 || dAbsReps > 0)) dayExtras += `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--primary);background:var(--primary-faint);padding:1px 6px;border-radius:8px;">&#128170; ${escapeHtml(dAbs)} ${dAbsSets}×${dAbsReps}</span>`;
 
         return `
           <div style="margin-bottom:8px;">

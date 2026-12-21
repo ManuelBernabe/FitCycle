@@ -238,7 +238,7 @@ function buildUI() {
         </label>
         <div class="exercise-container" id="ex-container-${gi}" style="margin-left:20px;margin-top:6px;${group.isSelected ? '' : 'display:none;'}">
           ${buildExerciseRows(group, gi)}
-          <button class="btn btn-sm btn-ghost btn-add-exercise mt-8" data-gi="${gi}" style="color:#512BD4;">
+          <button class="btn btn-sm btn-ghost btn-add-exercise mt-8" data-gi="${gi}" style="color:var(--primary);">
             ${t('AddExercise')}
           </button>
         </div>
@@ -290,7 +290,7 @@ function buildUI() {
   `;
 
   html += `
-    <button id="editday-restore-weights" class="btn btn-outline btn-block mt-16" style="border-color:#e67e22;color:#e67e22;">${t('RestoreFromLastWorkout')}</button>
+    <button id="editday-restore-weights" class="btn btn-outline btn-block mt-16" style="border-color:var(--accent);color:var(--accent);">${t('RestoreFromLastWorkout')}</button>
     <button id="editday-save" class="btn btn-primary btn-block btn-lg mt-16">${t('Save')}</button>
   `;
 
@@ -307,9 +307,9 @@ function buildExerciseRows(group, gi) {
       : '';
     const imgHtml = `
       <div class="ex-img-thumb btn-upload-image" data-gi="${gi}" data-ei="${ei}" title="${t('ChangeImage')}"
-           style="position:relative;width:36px;height:36px;border-radius:4px;background:#f3f0fc;flex-shrink:0;cursor:pointer;overflow:hidden;">
+           style="position:relative;width:36px;height:36px;border-radius:4px;background:var(--primary-faint);flex-shrink:0;cursor:pointer;overflow:hidden;">
         ${imgInner}
-        <span class="ex-img-placeholder" style="display:${ex.imageUrl ? 'none' : 'flex'};position:absolute;inset:0;align-items:center;justify-content:center;font-size:16px;color:#512BD4;">&#128247;</span>
+        <span class="ex-img-placeholder" style="display:${ex.imageUrl ? 'none' : 'flex'};position:absolute;inset:0;align-items:center;justify-content:center;font-size:16px;color:var(--primary);">&#128247;</span>
       </div>
     `;
 
@@ -325,36 +325,36 @@ function buildExerciseRows(group, gi) {
       if (hasTempo) {
         const tp = ex.setDetails[0].tempoPos || 0;
         const tn = ex.setDetails[0].tempoNeg || 0;
-        badges.push(`<span style="font-size:10px;color:#512BD4;background:#f3f0fc;padding:1px 6px;border-radius:4px;">↑${tp}s ${t('TempoAsc')} ↓${tn}s ${t('TempoDesc')}</span>`);
+        badges.push(`<span style="font-size:10px;color:var(--primary);background:var(--primary-faint);padding:1px 6px;border-radius:4px;">↑${tp}s ${t('TempoAsc')} ↓${tn}s ${t('TempoDesc')}</span>`);
       }
       if (hasGrip) {
         const gripVal = ex.setDetails[0].grip || '';
         const gripKey = 'Grip' + gripVal.charAt(0).toUpperCase() + gripVal.slice(1).toLowerCase();
-        badges.push(`<span style="font-size:10px;color:#e67e22;background:#fff3e0;padding:1px 6px;border-radius:4px;">✊ ${t(gripKey)}</span>`);
+        badges.push(`<span style="font-size:10px;color:var(--accent);background:var(--warning-faint);padding:1px 6px;border-radius:4px;">✊ ${t(gripKey)}</span>`);
       }
       badgesHtml = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">${badges.join('')}</div>`;
     }
 
     const setRows = ex.setDetails.map((s, si) => `
       <div style="display:flex;align-items:center;gap:4px;margin:2px 0;flex-wrap:wrap;">
-        <span style="font-size:11px;color:#512BD4;font-weight:600;min-width:24px;">S${si + 1}</span>
+        <span style="font-size:11px;color:var(--primary);font-weight:600;min-width:24px;">S${si + 1}</span>
         <select class="picker-select set-reps-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:48px;font-size:12px;padding:2px;">
           ${buildPickerOptions(1, 30, s.reps)}
         </select><span style="font-size:10px;color:gray;">r ×</span>
         <select class="picker-select set-weight-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:56px;font-size:12px;padding:2px;">
           ${buildWeightOptions(s.weight)}
         </select><span style="font-size:10px;color:gray;">kg</span>
-        <span style="font-size:9px;color:#512BD4;" title="${t('TempoAscFull')}">↑${t('TempoAsc')}</span><select class="picker-select set-tempo-pos" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:40px;font-size:11px;padding:1px;">
+        <span style="font-size:9px;color:var(--primary);" title="${t('TempoAscFull')}">↑${t('TempoAsc')}</span><select class="picker-select set-tempo-pos" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:40px;font-size:11px;padding:1px;">
           ${buildTempoOptions(s.tempoPos)}
         </select>
-        <span style="font-size:9px;color:#512BD4;" title="${t('TempoDescFull')}">↓${t('TempoDesc')}</span><select class="picker-select set-tempo-neg" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:40px;font-size:11px;padding:1px;">
+        <span style="font-size:9px;color:var(--primary);" title="${t('TempoDescFull')}">↓${t('TempoDesc')}</span><select class="picker-select set-tempo-neg" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:40px;font-size:11px;padding:1px;">
           ${buildTempoOptions(s.tempoNeg)}
         </select>
         <select class="picker-select set-grip-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:62px;font-size:11px;padding:1px;" title="${t('Grip')}">
           ${buildGripOptions(s.grip)}
         </select>
         ${ex.setDetails.length > 1 ? `<button class="btn-remove-set" data-gi="${gi}" data-ei="${ei}" data-si="${si}"
-          style="background:none;border:none;color:#dc3545;font-size:13px;cursor:pointer;padding:0 4px;">&#10005;</button>` : ''}
+          style="background:none;border:none;color:var(--danger);font-size:13px;cursor:pointer;padding:0 4px;">&#10005;</button>` : ''}
       </div>
     `).join('');
 
@@ -370,35 +370,35 @@ function buildExerciseRows(group, gi) {
     let supersetBtn = '';
     if (ex.isSelected) {
       supersetBtn = isInSuperset
-        ? `<button class="btn-unlink-superset" data-gi="${gi}" data-ei="${ei}" style="background:none;border:1px solid #e67e22;color:#e67e22;border-radius:6px;padding:1px 5px;font-size:10px;cursor:pointer;">&#8644;</button>`
-        : `<button class="btn-link-superset" data-gi="${gi}" data-ei="${ei}" style="background:none;border:1px solid #ccc;color:#999;border-radius:6px;padding:1px 5px;font-size:10px;cursor:pointer;">&#8644;</button>`;
+        ? `<button class="btn-unlink-superset" data-gi="${gi}" data-ei="${ei}" style="background:none;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:1px 5px;font-size:10px;cursor:pointer;">&#8644;</button>`
+        : `<button class="btn-link-superset" data-gi="${gi}" data-ei="${ei}" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:6px;padding:1px 5px;font-size:10px;cursor:pointer;">&#8644;</button>`;
     }
 
     return `
-      <div style="margin-bottom:8px;border:1px solid ${isInSuperset ? '#e67e22' : '#eee'};border-radius:8px;padding:6px;">
+      <div style="margin-bottom:8px;border:1px solid ${isInSuperset ? 'var(--accent)' : 'var(--border-light)'};border-radius:8px;padding:6px;">
         <div style="display:flex;align-items:center;gap:4px;">
           <input type="checkbox" class="ex-check" data-gi="${gi}" data-ei="${ei}" ${checkedAttr}>
           ${imgHtml}
           <span style="font-size:13px;font-weight:600;flex:1;min-width:0;word-break:break-word;">${escapeHtml(exTranslate(ex.name))}</span>
           <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;">
-            <button class="btn-move-ex" data-gi="${gi}" data-ei="${ei}" data-dir="up" style="background:#f3f0fc;border:none;color:#512BD4;font-size:16px;cursor:pointer;padding:2px 6px;line-height:1;border-radius:4px;${ei === 0 ? 'visibility:hidden;' : ''}" title="${t('MoveUp')}">&#9650;</button>
-            <button class="btn-move-ex" data-gi="${gi}" data-ei="${ei}" data-dir="down" style="background:#f3f0fc;border:none;color:#512BD4;font-size:16px;cursor:pointer;padding:2px 6px;line-height:1;border-radius:4px;${ei === group.exercises.length - 1 ? 'visibility:hidden;' : ''}" title="${t('MoveDown')}">&#9660;</button>
+            <button class="btn-move-ex" data-gi="${gi}" data-ei="${ei}" data-dir="up" style="background:var(--primary-faint);border:none;color:var(--primary);font-size:16px;cursor:pointer;padding:2px 6px;line-height:1;border-radius:4px;${ei === 0 ? 'visibility:hidden;' : ''}" title="${t('MoveUp')}">&#9650;</button>
+            <button class="btn-move-ex" data-gi="${gi}" data-ei="${ei}" data-dir="down" style="background:var(--primary-faint);border:none;color:var(--primary);font-size:16px;cursor:pointer;padding:2px 6px;line-height:1;border-radius:4px;${ei === group.exercises.length - 1 ? 'visibility:hidden;' : ''}" title="${t('MoveDown')}">&#9660;</button>
           </div>
           ${supersetBtn}
           <button class="btn-delete-ex" data-gi="${gi}" data-ei="${ei}" style="background:#dc3545;color:#fff;border:none;border-radius:6px;padding:2px 6px;font-size:12px;cursor:pointer;flex-shrink:0;">&#10005;</button>
         </div>
-        ${isInSuperset ? `<div style="font-size:10px;color:#e67e22;font-weight:600;margin:2px 0 0 24px;">&#8644; ${partnerName ? escapeHtml(exTranslate(partnerName)) : t('Superset')}</div>` : ''}
-        ${ex.alternateExerciseId ? `<div style="font-size:10px;color:#512BD4;font-weight:600;margin:2px 0 0 24px;">&#8646; ${t('BiweeklyShort')}: ${escapeHtml(exTranslate(findExerciseNameById(ex.alternateExerciseId)))}</div>` : ''}
+        ${isInSuperset ? `<div style="font-size:10px;color:var(--accent);font-weight:600;margin:2px 0 0 24px;">&#8644; ${partnerName ? escapeHtml(exTranslate(partnerName)) : t('Superset')}</div>` : ''}
+        ${ex.alternateExerciseId ? `<div style="font-size:10px;color:var(--primary);font-weight:600;margin:2px 0 0 24px;">&#8646; ${t('BiweeklyShort')}: ${escapeHtml(exTranslate(findExerciseNameById(ex.alternateExerciseId)))}</div>` : ''}
         <div style="margin:4px 0 0 24px;">
-          <div style="font-size:10px;color:#666;word-break:break-word;">${summaryText}</div>
+          <div style="font-size:10px;color:var(--text-light);word-break:break-word;">${summaryText}</div>
           ${badgesHtml}
           <div style="display:flex;gap:4px;margin-top:3px;align-items:center;">
             <button class="btn-toggle-sets" data-gi="${gi}" data-ei="${ei}"
-              style="background:${ex.expanded ? '#512BD4' : '#e9e9e9'};color:${ex.expanded ? '#fff' : '#333'};border:none;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">
+              style="background:${ex.expanded ? 'var(--primary)' : 'var(--surface-2)'};color:${ex.expanded ? '#fff' : 'var(--text)'};border:none;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">
               ${ex.expanded ? t('HideSets') : t('ShowSets')}
             </button>
             <button class="btn-toggle-notes" data-gi="${gi}" data-ei="${ei}"
-              style="background:${ex.notes ? '#e67e22' : '#e9e9e9'};color:${ex.notes ? '#fff' : '#333'};border:none;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">
+              style="background:${ex.notes ? 'var(--accent)' : 'var(--surface-2)'};color:${ex.notes ? '#fff' : 'var(--text)'};border:none;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">
               ${t('ExerciseNotes')}
             </button>
           </div>
@@ -406,19 +406,19 @@ function buildExerciseRows(group, gi) {
         ${ex.showNotes ? `
           <div style="margin:4px 0 0 24px;">
             <textarea class="exercise-notes" data-gi="${gi}" data-ei="${ei}"
-              style="width:100%;font-size:12px;border:1px solid #ddd;border-radius:6px;padding:4px;resize:vertical;max-height:80px;min-height:36px;"
+              style="width:100%;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:4px;resize:vertical;max-height:80px;min-height:36px;"
               maxlength="500" placeholder="${t('ExerciseNotes')}...">${ex.notes || ''}</textarea>
           </div>
         ` : ''}
         ${ex.expanded ? `
-          <div style="margin:6px 0 0 4px;padding:4px;background:#fafafa;border-radius:6px;">
+          <div style="margin:6px 0 0 4px;padding:4px;background:var(--surface-2);border-radius:6px;">
             ${setRows}
             <button class="btn-add-set" data-gi="${gi}" data-ei="${ei}"
-              style="background:none;border:1px dashed #512BD4;color:#512BD4;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;margin-top:4px;width:100%;">
+              style="background:none;border:1px dashed var(--primary);color:var(--primary);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;margin-top:4px;width:100%;">
               + ${t('AddSet')}
             </button>
             <div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
-              <span style="font-size:11px;color:#512BD4;font-weight:600;" title="${t('BiweeklyTooltip')}">&#8646; ${t('BiweeklyLabel')}</span>
+              <span style="font-size:11px;color:var(--primary);font-weight:600;" title="${t('BiweeklyTooltip')}">&#8646; ${t('BiweeklyLabel')}</span>
               <select class="picker-select alt-exercise-picker" data-gi="${gi}" data-ei="${ei}" style="flex:1;min-width:140px;font-size:11px;padding:2px;">
                 ${buildAlternateOptions(ex)}
               </select>
@@ -471,17 +471,17 @@ function showSupersetModal(sourceGi, sourceEi) {
 
   const items = candidates.length > 0
     ? candidates.map((c, i) => `
-        <div class="exercise-row" style="cursor:pointer;padding:10px;border-bottom:1px solid #f0f0f0;" data-idx="${i}">
+        <div class="exercise-row" style="cursor:pointer;padding:10px;border-bottom:1px solid var(--border-light);" data-idx="${i}">
           <div style="display:flex;align-items:center;gap:8px;">
             ${c.imageUrl ? `<img src="${c.imageUrl}" alt="" loading="lazy" decoding="async" style="width:36px;height:36px;object-fit:cover;border-radius:4px;" onerror="this.onerror=null;this.parentElement.innerHTML='&#127947;&#65039;'">` : '<span style="font-size:18px;">&#127947;</span>'}
             <div style="flex:1;">
               <div style="font-size:14px;font-weight:600;">${escapeHtml(exTranslate(c.name))}</div>
-              <div style="font-size:11px;color:#888;">${c.mgName}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${c.mgName}</div>
             </div>
           </div>
         </div>
       `).join('')
-    : `<div style="padding:16px;text-align:center;color:#999;">${t('NoExercisesAvailable')}</div>`;
+    : `<div style="padding:16px;text-align:center;color:var(--text-muted);">${t('NoExercisesAvailable')}</div>`;
 
   overlay.innerHTML = `
     <div class="modal-content" style="max-height:70vh;overflow-y:auto;">
@@ -489,7 +489,7 @@ function showSupersetModal(sourceGi, sourceEi) {
         <div class="modal-title">&#8644; ${t('Superset')}: ${escapeHtml(exTranslate(sourceEx.name))}</div>
         <button class="modal-close" id="ss-modal-close">&times;</button>
       </div>
-      <div style="padding:0 4px;font-size:12px;color:#666;margin-bottom:8px;">${t('SelectPair')}</div>
+      <div style="padding:0 4px;font-size:12px;color:var(--text-light);margin-bottom:8px;">${t('SelectPair')}</div>
       <div id="ss-candidates">${items}</div>
     </div>
   `;

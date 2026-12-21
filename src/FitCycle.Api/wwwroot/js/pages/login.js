@@ -29,7 +29,7 @@ export function render() {
         <div class="login-card" style="text-align:center;">
           <div style="font-size:36px;margin-bottom:8px;">&#128272;</div>
           <h2 class="login-section-title">${t('TwoFAVerification')}</h2>
-          <p style="color:#555;font-size:14px;line-height:1.6;margin:8px 0 16px;">${t('EnterCodeFromApp')}</p>
+          <p style="color:var(--text-light);font-size:14px;line-height:1.6;margin:8px 0 16px;">${t('EnterCodeFromApp')}</p>
           <div id="login-error" class="login-error hidden"></div>
           <input id="twofa-code" class="form-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" placeholder="${t('VerificationCode')}" autocomplete="one-time-code" style="text-align:center;font-size:20px;letter-spacing:4px;">
           <button id="twofa-submit" class="btn btn-primary btn-block btn-lg" style="margin-top:12px;">${t('Verify')}</button>
@@ -54,10 +54,10 @@ export function render() {
         <div class="login-card" style="text-align:center;">
           <div style="font-size:48px;margin-bottom:12px;">&#9993;</div>
           <h2 class="login-section-title">${t('CheckYourEmail')}</h2>
-          <p style="color:#555;font-size:14px;line-height:1.6;margin:12px 0;">${t('ActivationEmailSent')}</p>
+          <p style="color:var(--text-light);font-size:14px;line-height:1.6;margin:12px 0;">${t('ActivationEmailSent')}</p>
           <div id="login-error" class="login-error hidden"></div>
           <button id="back-to-login" class="btn btn-primary btn-block btn-lg" style="margin-top:16px;">${t('BackToLogin')}</button>
-          <button id="resend-activation" class="btn btn-outline btn-block" style="margin-top:8px;color:#512BD4;border-color:#512BD4;">${t('ResendActivation')}</button>
+          <button id="resend-activation" class="btn btn-outline btn-block" style="margin-top:8px;color:var(--primary);border-color:var(--primary);">${t('ResendActivation')}</button>
         </div>
       </div>
     `;
@@ -77,12 +77,12 @@ export function render() {
         ${isRegister ? `<input id="login-email" class="form-input" type="email" placeholder="${t('Email')}" autocomplete="email">` : ''}
         <input id="login-password" class="form-input" type="password" placeholder="${t('Password')}" autocomplete="${isRegister ? 'new-password' : 'current-password'}">
         ${isRegister ? `
-        <div id="pwd-requirements" style="font-size:12px;margin:-4px 0 8px;padding:6px 10px;background:#f9f9f9;border-radius:8px;">
-          <div id="pwd-len" style="color:#999;">&#9675; ${t('PwdMinLength')}</div>
-          <div id="pwd-upper" style="color:#999;">&#9675; ${t('PwdUppercase')}</div>
-          <div id="pwd-lower" style="color:#999;">&#9675; ${t('PwdLowercase')}</div>
-          <div id="pwd-digit" style="color:#999;">&#9675; ${t('PwdDigit')}</div>
-          <div id="pwd-special" style="color:#999;">&#9675; ${t('PwdSpecial')}</div>
+        <div id="pwd-requirements" style="font-size:12px;margin:-4px 0 8px;padding:6px 10px;background:var(--surface-2);border-radius:8px;">
+          <div id="pwd-len" style="color:var(--text-muted);">&#9675; ${t('PwdMinLength')}</div>
+          <div id="pwd-upper" style="color:var(--text-muted);">&#9675; ${t('PwdUppercase')}</div>
+          <div id="pwd-lower" style="color:var(--text-muted);">&#9675; ${t('PwdLowercase')}</div>
+          <div id="pwd-digit" style="color:var(--text-muted);">&#9675; ${t('PwdDigit')}</div>
+          <div id="pwd-special" style="color:var(--text-muted);">&#9675; ${t('PwdSpecial')}</div>
         </div>
         ` : ''}
         <button id="login-submit" class="btn btn-primary btn-block btn-lg">${isRegister ? t('Register') : t('SignIn')}</button>
@@ -171,8 +171,8 @@ export function mount() {
       if (errorEl) {
         errorEl.textContent = t('ActivationResent');
         errorEl.classList.remove('hidden');
-        errorEl.style.color = '#28a745';
-        errorEl.style.background = '#f0fff0';
+        errorEl.style.color = 'var(--success)';
+        errorEl.style.background = 'var(--success-faint)';
       }
     } catch (err) {
       if (errorEl) {
@@ -260,7 +260,7 @@ async function handleSubmit() {
 
     // If account not activated, show resend option
     if (!isRegister && msg.includes('no está activada')) {
-      errorEl.innerHTML = msg + `<br><button id="login-resend-inline" style="margin-top:8px;background:none;border:1px solid #512BD4;color:#512BD4;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;">${t('ResendActivation')}</button>`;
+      errorEl.innerHTML = msg + `<br><button id="login-resend-inline" style="margin-top:8px;background:none;border:1px solid var(--primary);color:var(--primary);padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;">${t('ResendActivation')}</button>`;
       const inlineResend = document.getElementById('login-resend-inline');
       inlineResend?.addEventListener('click', async () => {
         const resendEmail = await showPrompt(t('Email') + ':');

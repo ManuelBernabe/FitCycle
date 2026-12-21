@@ -302,13 +302,13 @@ function showUpdatePopup() {
   overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:center;justify-content:center;animation:fadeIn 0.2s ease;';
 
   overlay.innerHTML = `
-    <div style="background:#fff;border-radius:16px;padding:24px;max-width:320px;width:90%;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,0.2);">
+    <div style="background:var(--card-bg);border-radius:16px;padding:24px;max-width:320px;width:90%;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,0.2);">
       <div style="font-size:36px;margin-bottom:8px;">&#128640;</div>
       <div style="font-size:18px;font-weight:700;margin-bottom:8px;">${t('AppUpdated')}</div>
-      <div style="font-size:14px;color:#666;margin-bottom:16px;">${t('AppUpdatedMsg')}</div>
+      <div style="font-size:14px;color:var(--text-light);margin-bottom:16px;">${t('AppUpdatedMsg')}</div>
       <div style="display:flex;gap:10px;">
-        <button id="update-later" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#333;font-size:14px;cursor:pointer;">${t('Later')}</button>
-        <button id="update-now" style="flex:1;padding:10px;border:none;border-radius:8px;background:#512BD4;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">${t('UpdateNow')}</button>
+        <button id="update-later" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);font-size:14px;cursor:pointer;">${t('Later')}</button>
+        <button id="update-now" style="flex:1;padding:10px;border:none;border-radius:8px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">${t('UpdateNow')}</button>
       </div>
     </div>
   `;

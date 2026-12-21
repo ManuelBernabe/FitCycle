@@ -348,7 +348,7 @@ function buildExerciseList() {
     // One dot per set: green if a weight is recorded, grey if not. Lets the user scan
     // the list at a glance and see exactly which sets are missing a weight value.
     const weightDots = ex.setDetails.map(s =>
-      `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.weight > 0 ? '#28a745' : '#ddd'};margin-right:3px;" title="${s.weight > 0 ? s.weight + 'kg' : 'sin peso'}"></span>`
+      `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.weight > 0 ? 'var(--success)' : 'var(--border)'};margin-right:3px;" title="${s.weight > 0 ? s.weight + 'kg' : 'sin peso'}"></span>`
     ).join('');
 
     return `
@@ -442,9 +442,9 @@ function renderExercise() {
       </div>
 
       ${prefillSource ? `
-        <div id="prefill-banner" style="background:#e8f5e9;border:1px solid #a5d6a7;color:#2e7d32;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <div id="prefill-banner" style="background:var(--success-faint);border:1px solid var(--success-border);color:var(--success-text);border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
           <span>&#9989; ${t('PrefilledFrom', new Date(prefillSource.date).toLocaleDateString(), prefillSource.exerciseCount, prefillSource.setCount)}</span>
-          <button id="prefill-dismiss" style="background:none;border:none;color:#2e7d32;font-size:16px;cursor:pointer;line-height:1;">&#10005;</button>
+          <button id="prefill-dismiss" style="background:none;border:none;color:var(--success-text);font-size:16px;cursor:pointer;line-height:1;">&#10005;</button>
         </div>
       ` : ''}
 
@@ -458,19 +458,19 @@ function renderExercise() {
             <div class="workout-img-placeholder" style="display:${exImage ? 'none' : 'flex'};align-items:center;justify-content:center;width:100%;height:100%;font-size:40px;opacity:0.3;">&#128247;</div>
           </div>
           <div style="min-width:0;flex:1;">
-            <div style="font-size:12px;color:#512BD4;font-weight:600;">${t('ExerciseProgress', currentIndex + 1, exercises.length)}</div>
+            <div style="font-size:12px;color:var(--primary);font-weight:600;">${t('ExerciseProgress', currentIndex + 1, exercises.length)}</div>
             <div class="workout-exercise-name">${escapeHtml(exName)}</div>
             <div style="font-size:13px;color:gray;">${mgTranslate(exMuscle)}</div>
             ${ssPartnerName ? `
               <div style="margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:11px;color:#e67e22;font-weight:600;">&#8644; ${t('Superset')}: ${escapeHtml(ssPartnerName)}</span>
+                <span style="font-size:11px;color:var(--accent);font-weight:600;">&#8644; ${t('Superset')}: ${escapeHtml(ssPartnerName)}</span>
                 <button id="workout-switch-partner" style="background:#e67e22;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;">
                   &#8644; ${t('SwitchPartner')}
                 </button>
               </div>
             ` : ''}
             ${(ex.alternateExerciseName || ex.AlternateExerciseName) ? `
-              <div style="margin-top:3px;font-size:11px;color:#512BD4;font-weight:600;">
+              <div style="margin-top:3px;font-size:11px;color:var(--primary);font-weight:600;">
                 &#8646; ${t('BiweeklyWorkoutBadge', escapeHtml(exTranslate(ex.alternateExerciseName || ex.AlternateExerciseName)))}
               </div>
             ` : ''}
@@ -480,36 +480,36 @@ function renderExercise() {
         <div style="display:flex;gap:8px;margin:8px 0 2px;">
           <button id="workout-video-btn" class="video-btn ${ex.videoUrl || ex.VideoUrl ? '' : 'empty'}" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;" title="${t('Demo') || 'Demo'}">▶ ${t('Demo') || 'Demo'}</button>
           <button id="workout-tips-btn" class="video-btn" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;background:#ffc107;color:#000;" title="${t('FormTips')}">💡 ${t('FormTips')}</button>
-          <button id="workout-history-btn" class="video-btn" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;background:#512BD4;color:#fff;" title="${t('ExerciseHistory')}">📊 ${t('ExerciseHistory')}</button>
+          <button id="workout-history-btn" class="video-btn" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;background:var(--primary);color:#fff;" title="${t('ExerciseHistory')}">📊 ${t('ExerciseHistory')}</button>
         </div>
 
         <div class="set-indicator" style="margin:6px 0;">${setDots}</div>
 
-        <div style="background:#f5f5f5;border-radius:10px;padding:8px 12px;margin:0 auto;max-width:300px;">
-          <div style="font-size:12px;color:#512BD4;font-weight:700;margin-bottom:4px;">
+        <div style="background:var(--surface-2);border-radius:10px;padding:8px 12px;margin:0 auto;max-width:300px;">
+          <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;">
             ${t('SetN', currentSet + 1, totalSets)}
           </div>
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
             <div>
               <div style="font-size:10px;color:gray;">${t('Reps')}</div>
               <select id="workout-reps"
-                style="width:64px;font-size:18px;font-weight:bold;text-align:center;border:1px solid #ddd;border-radius:8px;padding:5px;background:#fff;">
+                style="width:64px;font-size:18px;font-weight:bold;text-align:center;border:1px solid var(--border);border-radius:8px;padding:5px;background:var(--card-bg);">
                 ${buildWorkoutRepsOptions(currentSetData.reps)}
               </select>
             </div>
-            <div style="font-size:20px;font-weight:bold;color:#ccc;">x</div>
+            <div style="font-size:20px;font-weight:bold;color:var(--text-muted);">x</div>
             <div style="position:relative;">
               <div style="font-size:10px;color:gray;">kg</div>
               <input type="number" id="workout-weight" list="workout-weight-options"
                 step="any" min="0" max="500" value="${currentSetData.weight}"
                 inputmode="decimal"
-                style="width:88px;font-size:18px;font-weight:bold;text-align:center;border-radius:8px;padding:5px;background:#fff;border:${currentSetData.weight > 0 ? '1px solid #ddd' : '2px solid #e67e22'};"
+                style="width:88px;font-size:18px;font-weight:bold;text-align:center;border-radius:8px;padding:5px;background:var(--card-bg);border:${currentSetData.weight > 0 ? '1px solid var(--border)' : '2px solid var(--accent)'};"
                 title="${currentSetData.weight > 0 ? '' : t('EnterWeightHint')}">
               <span id="weight-saved-badge" style="position:absolute;right:-6px;top:-2px;background:#28a745;color:#fff;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;">&#10003;</span>
               <datalist id="workout-weight-options">${buildWorkoutWeightOptions(currentSetData.weight)}</datalist>
             </div>
             <button id="plate-calc-btn" title="${t('PlateCalc')}"
-              style="align-self:flex-end;width:36px;height:36px;flex-shrink:0;border:1px solid #d4c4f5;border-radius:8px;background:#f3f0fc;font-size:17px;line-height:1;padding:0;cursor:pointer;">🏋️</button>
+              style="align-self:flex-end;width:36px;height:36px;flex-shrink:0;border:1px solid var(--primary-light);border-radius:8px;background:var(--primary-faint);font-size:17px;line-height:1;padding:0;cursor:pointer;">🏋️</button>
           </div>
           ${(() => {
             const oneRM = estimate1RM(currentSetData.weight, currentSetData.reps);
@@ -529,26 +529,26 @@ function renderExercise() {
           ${(currentSetData.tempoPos > 0 || currentSetData.tempoNeg > 0 || currentSetData.grip) ? `
             <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
               ${currentSetData.tempoPos > 0 || currentSetData.tempoNeg > 0 ? `
-                <div style="display:flex;gap:6px;align-items:center;background:#f3f0fc;padding:4px 10px;border-radius:8px;border:1px solid #d4c4f5;">
-                  <span style="font-size:13px;font-weight:700;color:#512BD4;">⏱</span>
-                  <span id="tempo-pos-span" style="font-size:13px;font-weight:600;color:#512BD4;">${currentSetData.tempoPos}s ${t('TempoAsc')}</span>
-                  <span style="color:#999;font-size:11px;">·</span>
-                  <span id="tempo-neg-span" style="font-size:13px;font-weight:600;color:#512BD4;">${currentSetData.tempoNeg}s ${t('TempoDesc')}</span>
+                <div style="display:flex;gap:6px;align-items:center;background:var(--primary-faint);padding:4px 10px;border-radius:8px;border:1px solid var(--primary-light);">
+                  <span style="font-size:13px;font-weight:700;color:var(--primary);">⏱</span>
+                  <span id="tempo-pos-span" style="font-size:13px;font-weight:600;color:var(--primary);">${currentSetData.tempoPos}s ${t('TempoAsc')}</span>
+                  <span style="color:var(--text-muted);font-size:11px;">·</span>
+                  <span id="tempo-neg-span" style="font-size:13px;font-weight:600;color:var(--primary);">${currentSetData.tempoNeg}s ${t('TempoDesc')}</span>
                   <button id="tempo-metro-btn" title="${t('TempoMetronome')}"
-                    style="background:#512BD4;color:#fff;border:none;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;cursor:pointer;">&#9654;</button>
+                    style="background:var(--primary);color:#fff;border:none;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;cursor:pointer;">&#9654;</button>
                 </div>
               ` : ''}
-              ${currentSetData.grip ? `<span style="font-size:12px;font-weight:600;color:#e67e22;background:#fff3e0;padding:4px 10px;border-radius:8px;border:1px solid #ffe0b2;">✊ ${t('Grip')}: ${t('Grip' + currentSetData.grip.charAt(0).toUpperCase() + currentSetData.grip.slice(1).toLowerCase()) || currentSetData.grip}</span>` : ''}
+              ${currentSetData.grip ? `<span style="font-size:12px;font-weight:600;color:var(--accent);background:var(--warning-faint);padding:4px 10px;border-radius:8px;border:1px solid var(--warning-border);">✊ ${t('Grip')}: ${t('Grip' + currentSetData.grip.charAt(0).toUpperCase() + currentSetData.grip.slice(1).toLowerCase()) || currentSetData.grip}</span>` : ''}
             </div>
           ` : ''}
         </div>
         ${exNotes ? `
-          <div id="workout-notes-toggle" style="background:#fff3e0;border-radius:8px;padding:5px 10px;margin:6px auto 0;max-width:300px;text-align:left;cursor:pointer;user-select:none;">
-            <div style="font-size:10px;color:#e67e22;font-weight:600;display:flex;align-items:center;justify-content:space-between;">
+          <div id="workout-notes-toggle" style="background:var(--warning-faint);border-radius:8px;padding:5px 10px;margin:6px auto 0;max-width:300px;text-align:left;cursor:pointer;user-select:none;">
+            <div style="font-size:10px;color:var(--accent);font-weight:600;display:flex;align-items:center;justify-content:space-between;">
               <span>&#128221; ${t('ExerciseNotes')}</span>
               <span id="notes-chevron" style="font-size:12px;">&#9660;</span>
             </div>
-            <div id="workout-notes-body" style="display:none;font-size:11px;color:#333;white-space:pre-wrap;margin-top:4px;">${escapeHtml(exNotes)}</div>
+            <div id="workout-notes-body" style="display:none;font-size:11px;color:var(--text);white-space:pre-wrap;margin-top:4px;">${escapeHtml(exNotes)}</div>
           </div>
         ` : ''}
 
@@ -557,28 +557,28 @@ function renderExercise() {
           // otherwise a subtle add button. Tapping either opens the same editor.
           const myNote = myNotes[exName.trim().toLowerCase()] || '';
           return myNote ? `
-            <div id="workout-mynote" style="background:#e8f0fe;border:1px solid #b6d0f7;border-radius:8px;padding:5px 10px;margin:6px auto 0;max-width:300px;text-align:left;cursor:pointer;user-select:none;">
-              <div style="font-size:10px;color:#1a66c2;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <div id="workout-mynote" style="background:var(--info-faint);border:1px solid var(--info-border);border-radius:8px;padding:5px 10px;margin:6px auto 0;max-width:300px;text-align:left;cursor:pointer;user-select:none;">
+              <div style="font-size:10px;color:var(--info);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;">
                 <span>&#128221; ${t('MyNote')}</span>
                 <span style="font-size:11px;opacity:0.7;">&#9998;</span>
               </div>
-              <div style="font-size:11px;color:#333;white-space:pre-wrap;margin-top:3px;">${escapeHtml(myNote)}</div>
+              <div style="font-size:11px;color:var(--text);white-space:pre-wrap;margin-top:3px;">${escapeHtml(myNote)}</div>
             </div>
           ` : `
-            <button id="workout-mynote" style="display:block;margin:6px auto 0;background:none;border:1px dashed #b6d0f7;color:#1a66c2;border-radius:8px;padding:4px 14px;font-size:11px;font-weight:600;cursor:pointer;">${t('AddMyNote')}</button>
+            <button id="workout-mynote" style="display:block;margin:6px auto 0;background:none;border:1px dashed var(--info-border);color:var(--info);border-radius:8px;padding:4px 14px;font-size:11px;font-weight:600;cursor:pointer;">${t('AddMyNote')}</button>
           `;
         })()}
 
-        <div style="border-top:1px solid #eee;margin-top:6px;padding-top:5px;">
+        <div style="border-top:1px solid var(--border-light);margin-top:6px;padding-top:5px;">
           <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:10px;color:#512BD4;font-weight:bold;letter-spacing:1px;">${t('Rest')}</span>
-            <div id="timer-display" style="font-size:18px;font-weight:bold;color:#333;background:#f5f5f5;border-radius:8px;padding:2px 8px;">${String(currentMin).padStart(2, '0')}:${String(currentSec).padStart(2, '0')}</div>
+            <span style="font-size:10px;color:var(--primary);font-weight:bold;letter-spacing:1px;">${t('Rest')}</span>
+            <div id="timer-display" style="font-size:18px;font-weight:bold;color:var(--text);background:var(--surface-2);border-radius:8px;padding:2px 8px;">${String(currentMin).padStart(2, '0')}:${String(currentSec).padStart(2, '0')}</div>
             <div id="timer-picker-row" class="flex items-center gap-4" style="font-size:12px;">
               <select id="timer-min" class="picker-select" style="width:46px;font-size:12px;padding:3px 2px;">${minOptions}</select>
               <span style="color:gray;">:</span>
               <select id="timer-sec" class="picker-select" style="width:46px;font-size:12px;padding:3px 2px;">${secOptions}</select>
             </div>
-            <button id="timer-start" class="btn btn-sm" style="background:#512BD4;color:#fff;padding:4px 10px;border-radius:8px;font-size:11px;">${t('Start')}</button>
+            <button id="timer-start" class="btn btn-sm" style="background:var(--primary);color:#fff;padding:4px 10px;border-radius:8px;font-size:11px;">${t('Start')}</button>
             <button id="timer-reset" class="btn btn-sm" style="background:#6c757d;color:#fff;padding:4px 10px;border-radius:8px;font-size:11px;">${t('Reset')}</button>
           </div>
         </div>
@@ -1302,7 +1302,7 @@ function onVisibilityChange() {
     stopTimer();
     const startBtn = document.getElementById('timer-start');
     const pickerRow = document.getElementById('timer-picker-row');
-    if (startBtn) { startBtn.textContent = t('Start'); startBtn.style.background = '#512BD4'; }
+    if (startBtn) { startBtn.textContent = t('Start'); startBtn.style.background = 'var(--primary)'; }
     if (pickerRow) pickerRow.style.display = '';
     const display = document.getElementById('timer-display');
     if (display) display.style.color = '#28a745';
@@ -1320,9 +1320,9 @@ function resetTimerDisplay() {
   const startBtn = document.getElementById('timer-start');
   const pickerRow = document.getElementById('timer-picker-row');
   const display = document.getElementById('timer-display');
-  if (startBtn) { startBtn.textContent = t('Start'); startBtn.style.background = '#512BD4'; }
+  if (startBtn) { startBtn.textContent = t('Start'); startBtn.style.background = 'var(--primary)'; }
   if (pickerRow) pickerRow.style.display = '';
-  if (display) display.style.color = '#333';
+  if (display) display.style.color = 'var(--text)';
   updateTimerDisplay();
 }
 
@@ -1443,8 +1443,8 @@ function stopTempoMetronome() {
   if (btn) btn.innerHTML = '&#9654;';
   const posEl = document.getElementById('tempo-pos-span');
   const negEl = document.getElementById('tempo-neg-span');
-  if (posEl) posEl.style.cssText = 'font-size:13px;font-weight:600;color:#512BD4;';
-  if (negEl) negEl.style.cssText = 'font-size:13px;font-weight:600;color:#512BD4;';
+  if (posEl) posEl.style.cssText = 'font-size:13px;font-weight:600;color:var(--primary);';
+  if (negEl) negEl.style.cssText = 'font-size:13px;font-weight:600;color:var(--primary);';
 }
 
 function toggleTempoMetronome() {
@@ -1470,9 +1470,9 @@ function toggleTempoMetronome() {
     const posEl = document.getElementById('tempo-pos-span');
     const negEl = document.getElementById('tempo-neg-span');
     if (posEl) posEl.style.cssText = phase === 'up'
-      ? 'font-size:13px;font-weight:800;color:#28a745;' : 'font-size:13px;font-weight:600;color:#512BD4;';
+      ? 'font-size:13px;font-weight:800;color:var(--success);' : 'font-size:13px;font-weight:600;color:var(--primary);';
     if (negEl) negEl.style.cssText = phase === 'down'
-      ? 'font-size:13px;font-weight:800;color:#e67e22;' : 'font-size:13px;font-weight:600;color:#512BD4;';
+      ? 'font-size:13px;font-weight:800;color:var(--accent);' : 'font-size:13px;font-weight:600;color:var(--primary);';
   };
   tick();
   tempoMetroInterval = setInterval(tick, 60);
@@ -1554,11 +1554,11 @@ async function showExerciseHistoryModal() {
       let sets = [];
       try { sets = r.setDetails ? JSON.parse(r.setDetails) : []; } catch { /* legacy row */ }
       const chips = (sets.length > 0 ? sets : [{ weight: r.weight, reps: r.reps }]).map(s =>
-        `<span style="white-space:nowrap;background:#f3f0fc;color:#512BD4;border-radius:6px;padding:2px 7px;font-weight:600;">${(parseFloat(s.weight) || 0) > 0 ? s.weight : '–'} kg × ${s.reps}</span>`
+        `<span style="white-space:nowrap;background:var(--primary-faint);color:var(--primary);border-radius:6px;padding:2px 7px;font-weight:600;">${(parseFloat(s.weight) || 0) > 0 ? s.weight : '–'} kg × ${s.reps}</span>`
       ).join(' ');
       const d = new Date(r.date);
       return `
-        <div style="padding:7px 0;border-bottom:1px solid #eee;">
+        <div style="padding:7px 0;border-bottom:1px solid var(--border-light);">
           <div style="font-size:11px;color:gray;margin-bottom:3px;">${dayName(d.getDay())} ${d.toLocaleDateString()}</div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">${chips}</div>
         </div>
@@ -1566,7 +1566,7 @@ async function showExerciseHistoryModal() {
     }).join('');
   } catch (err) {
     const body = overlay.querySelector('#exhist-body');
-    if (body) body.innerHTML = `<div style="color:#dc3545;">${t('ErrorFmt', err.message)}</div>`;
+    if (body) body.innerHTML = `<div style="color:var(--danger);">${t('ErrorFmt', err.message)}</div>`;
   }
 }
 
@@ -1782,13 +1782,13 @@ function showMyNoteModal() {
       </div>
       <div style="font-size:13px;font-weight:600;margin-bottom:6px;">${escapeHtml(exTranslate(exName))}</div>
       <textarea id="mynote-text" maxlength="1000" rows="4" placeholder="${t('MyNotePlaceholder')}"
-        style="width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;font-family:inherit;resize:vertical;background:#fff;color:#333;">${escapeHtml(existing)}</textarea>
+        style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:14px;font-family:inherit;resize:vertical;background:var(--card-bg);color:var(--text);">${escapeHtml(existing)}</textarea>
       <div style="font-size:11px;color:gray;margin:4px 0 10px;">${t('MyNoteHint')}</div>
       <div style="display:flex;gap:8px;">
         ${existing ? `<button id="mynote-delete" class="btn" style="flex:1;background:#dc3545;color:#fff;">${t('Delete')}</button>` : ''}
         <button id="mynote-save" class="btn btn-primary" style="flex:2;">${t('Save')}</button>
       </div>
-      <div id="mynote-error" style="color:#dc3545;font-size:12px;margin-top:6px;display:none;"></div>
+      <div id="mynote-error" style="color:var(--danger);font-size:12px;margin-top:6px;display:none;"></div>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -1873,11 +1873,11 @@ function showPlateCalcModal() {
         <div style="flex:1;min-width:0;">
           <div style="font-size:10px;color:gray;margin-bottom:2px;">${t('PlateCalcTarget')}</div>
           <input id="plate-target" type="number" step="any" min="0" max="500" inputmode="decimal" value="${initialTarget > 0 ? initialTarget : ''}"
-            style="width:100%;box-sizing:border-box;font-size:18px;font-weight:bold;text-align:center;border:1px solid #ddd;border-radius:8px;padding:6px;background:#fff;color:#333;">
+            style="width:100%;box-sizing:border-box;font-size:18px;font-weight:bold;text-align:center;border:1px solid var(--border);border-radius:8px;padding:6px;background:var(--card-bg);color:var(--text);">
         </div>
         <div style="width:96px;flex-shrink:0;">
           <div style="font-size:10px;color:gray;margin-bottom:2px;">${t('PlateCalcBar')} (kg)</div>
-          <select id="plate-bar" style="width:100%;font-size:16px;font-weight:bold;text-align:center;border:1px solid #ddd;border-radius:8px;padding:7px 2px;background:#fff;color:#333;">
+          <select id="plate-bar" style="width:100%;font-size:16px;font-weight:bold;text-align:center;border:1px solid var(--border);border-radius:8px;padding:7px 2px;background:var(--card-bg);color:var(--text);">
             ${(BAR_OPTIONS.includes(cfg.bar) ? BAR_OPTIONS : [...BAR_OPTIONS, cfg.bar].sort((a, b) => b - a))
               .map(b => `<option value="${b}" ${b === cfg.bar ? 'selected' : ''}>${b}</option>`).join('')}
           </select>
@@ -1926,14 +1926,14 @@ function showPlateCalcModal() {
       return;
     }
     if (target < bar) {
-      el.innerHTML = `<div style="color:#e67e22;text-align:center;padding:24px 8px;font-size:13px;font-weight:600;">&#9888;&#65039; ${t('PlateCalcBelowBar', bar)}</div>`;
+      el.innerHTML = `<div style="color:var(--accent);text-align:center;padding:24px 8px;font-size:13px;font-weight:600;">&#9888;&#65039; ${t('PlateCalcBelowBar', bar)}</div>`;
       return;
     }
     const { counts, remaining, achieved } = computePlates(target, bar, plates);
     const totalPlates = counts.reduce((s, c) => s + c.n, 0);
 
     if (totalPlates === 0 && remaining <= 0.001) {
-      el.innerHTML = `<div style="color:#28a745;text-align:center;padding:24px 0;font-size:14px;font-weight:700;">&#10003; ${t('PlateCalcEmptyBar')} (${bar} kg)</div>`;
+      el.innerHTML = `<div style="color:var(--success);text-align:center;padding:24px 0;font-size:14px;font-weight:700;">&#10003; ${t('PlateCalcEmptyBar')} (${bar} kg)</div>`;
       return;
     }
 
@@ -1954,12 +1954,12 @@ function showPlateCalcModal() {
     }
     const summary = counts.map(c => `<b>${c.n} × ${c.plate}</b>`).join(' &nbsp;+&nbsp; ');
     const warn = remaining > 0.001
-      ? `<div style="margin-top:8px;background:#fff8e1;border:1px solid #ffe082;color:#8a6d00;border-radius:8px;padding:6px 10px;font-size:12px;">&#9888;&#65039; ${t('PlateCalcShort', achieved, Math.round(remaining * 2 * 100) / 100)}</div>`
+      ? `<div style="margin-top:8px;background:var(--warning-faint);border:1px solid #ffe082;color:#8a6d00;border-radius:8px;padding:6px 10px;font-size:12px;">&#9888;&#65039; ${t('PlateCalcShort', achieved, Math.round(remaining * 2 * 100) / 100)}</div>`
       : '';
     el.innerHTML = `
       <div style="text-align:center;">
         ${visual}
-        <div style="font-size:11px;color:#512BD4;font-weight:700;letter-spacing:0.5px;margin-top:4px;">${t('PlateCalcPerSide').toUpperCase()}</div>
+        <div style="font-size:11px;color:var(--primary);font-weight:700;letter-spacing:0.5px;margin-top:4px;">${t('PlateCalcPerSide').toUpperCase()}</div>
         <div style="font-size:16px;margin-top:3px;">${summary || '—'} kg</div>
         ${warn}
       </div>`;
@@ -2164,7 +2164,7 @@ function showFormTipsModal(exerciseName, content, loading = false) {
     body = `<div style="white-space:pre-wrap;font-size:13px;line-height:1.6;">${escapeHtml(content)}</div>`;
   } else if (content && typeof content === 'object') {
     if (content.error) {
-      body = `<div style="color:#dc3545;padding:12px;">${escapeHtml(content.error)}</div>`;
+      body = `<div style="color:var(--danger);padding:12px;">${escapeHtml(content.error)}</div>`;
     } else {
       body = `
         ${Array.isArray(content.technique) ? `
@@ -2175,8 +2175,8 @@ function showFormTipsModal(exerciseName, content, loading = false) {
             </ul>
           </div>` : ''}
         ${content.commonError ? `
-          <div style="background:#fff3e0;border-left:3px solid #e67e22;padding:8px 12px;margin-bottom:12px;border-radius:6px;">
-            <div style="font-weight:700;font-size:12px;color:#e67e22;margin-bottom:2px;">⚠ ${t('CommonError') || 'Error común'}</div>
+          <div style="background:var(--warning-faint);border-left:3px solid var(--accent);padding:8px 12px;margin-bottom:12px;border-radius:6px;">
+            <div style="font-weight:700;font-size:12px;color:var(--accent);margin-bottom:2px;">⚠ ${t('CommonError') || 'Error común'}</div>
             <div style="font-size:13px;">${escapeHtml(content.commonError)}</div>
           </div>` : ''}
         ${content.breathing ? `

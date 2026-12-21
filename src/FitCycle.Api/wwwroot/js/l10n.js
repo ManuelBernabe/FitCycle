@@ -450,6 +450,19 @@ const Strings = {
   DiscardWorkout:  { es: 'Descartar entrenamiento en curso',      en: 'Discard workout in progress',     fr: "Abandonner l'entraînement en cours" },
   DiscardWorkoutConfirm: { es: '¿Descartar el entrenamiento a medias? Se perderá lo que no hayas finalizado.', en: 'Discard the unfinished workout? Anything not finished will be lost.', fr: "Abandonner l'entraînement inachevé ? Ce qui n'est pas terminé sera perdu." },
   GoToRoutines:    { es: 'Ir a mis rutinas',                    en: 'Go to my routines',               fr: 'Aller à mes routines' },
+  TodayStart:      { es: 'Empezar entrenamiento',               en: 'Start workout',                   fr: "Commencer l'entraînement" },
+  TodayAgain:      { es: 'Entrenar de nuevo',                   en: 'Train again',                     fr: 'Refaire la séance' },
+  TodayDone:       { es: 'Hecho hoy',                           en: 'Done today',                      fr: "Fait aujourd'hui" },
+  TodayMeta:       { es: '{0} ejercicios · {1} series',         en: '{0} exercises · {1} sets',        fr: '{0} exercices · {1} séries' },
+  TodayMore:       { es: '+{0} más',                            en: '+{0} more',                       fr: '+{0} de plus' },
+  TodayRestDay:    { es: 'Día de descanso',                     en: 'Rest day',                        fr: 'Jour de repos' },
+  TodayNext:       { es: 'Próximo entrenamiento: {0}',          en: 'Next workout: {0}',               fr: 'Prochaine séance : {0}' },
+  TodayNoRoutine:  { es: 'Aún no tienes una rutina',            en: "You don't have a routine yet",    fr: "Vous n'avez pas encore de routine" },
+  TodayCreateRoutine: { es: 'Crear mi rutina',                  en: 'Create my routine',               fr: 'Créer ma routine' },
+  ViewRoutine:     { es: 'Ver rutina',                          en: 'View routine',                    fr: 'Voir la routine' },
+  QuickRoutines:   { es: 'Rutinas',                             en: 'Routines',                        fr: 'Routines' },
+  QuickStats:      { es: 'Estadísticas',                        en: 'Statistics',                      fr: 'Statistiques' },
+  QuickGuide:      { es: 'Guía',                                en: 'Guide',                           fr: 'Guide' },
   ViewStats:       { es: 'Ver estadísticas',                    en: 'View statistics',                 fr: 'Voir les statistiques' },
   LastWorkout:     { es: 'Último entreno',                      en: 'Last workout',                    fr: 'Dernier entraînement' },
   Streak:          { es: 'Racha',                               en: 'Streak',                          fr: 'Série' },
@@ -646,7 +659,7 @@ const Strings = {
 
   // Home
   TutHomeTitle:        { es: 'Pantalla de inicio',                       en: 'Home Screen',                       fr: "Écran d'accueil" },
-  TutHomeDesc:         { es: 'Desde el inicio ves tus stats rápidos: entrenamientos totales, racha actual y último entrenamiento. Accede directamente a tus rutinas, estadísticas o esta guía.', en: 'From the home screen you see quick stats: total workouts, current streak and last workout. Jump straight to routines, stats or this guide.', fr: "Depuis l'accueil : stats rapides, accès direct aux routines, statistiques ou ce guide." },
+  TutHomeDesc:         { es: 'La tarjeta «Hoy» te muestra lo que toca entrenar hoy (grupos, ejercicios y series) y lo empiezas con un solo toque. Si es día de descanso, te dice cuál es el próximo entrenamiento, y si ya entrenaste hoy lo marca como hecho. Debajo tienes tus stats rápidos (entrenamientos, racha y último entrenamiento) y accesos a rutinas, estadísticas, calendario y esta guía.', en: 'The "Today" card shows what to train today (muscle groups, exercises and sets) and starts it with one tap. On a rest day it shows your next workout, and once you have trained it is marked as done. Below are quick stats (workouts, streak, last workout) and shortcuts to routines, stats, calendar and this guide.', fr: "La carte « Aujourd'hui » montre la séance du jour (groupes, exercices et séries) et la lance en un seul geste. Un jour de repos, elle indique la prochaine séance, et elle se marque comme faite une fois l'entraînement terminé. En dessous : stats rapides et accès aux routines, statistiques, calendrier et à ce guide." },
 
   // Routines
   TutRoutinesTitle:    { es: 'Crea tu rutina semanal',                   en: 'Create your weekly routine',        fr: 'Créez votre routine hebdomadaire' },

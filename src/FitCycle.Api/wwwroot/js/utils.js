@@ -443,8 +443,8 @@ function showStreakModal(streak, milestone) {
   overlay.innerHTML = `
     <div class="modal-content" style="max-width:340px;text-align:center;">
       <div style="font-size:60px;margin-bottom:8px;">&#128293;</div>
-      <div style="font-size:22px;font-weight:700;color:#e67e22;margin-bottom:4px;">${milestone} ${t('StreakDays') || 'días seguidos'}</div>
-      <div style="font-size:14px;color:#666;margin-bottom:16px;">${t('StreakCelebration') || '¡Sigue así! Llevas un buen ritmo.'}</div>
+      <div style="font-size:22px;font-weight:700;color:var(--accent);margin-bottom:4px;">${milestone} ${t('StreakDays') || 'días seguidos'}</div>
+      <div style="font-size:14px;color:var(--text-light);margin-bottom:16px;">${t('StreakCelebration') || '¡Sigue así! Llevas un buen ritmo.'}</div>
       <button class="btn btn-primary btn-block" id="streak-modal-ok">${t('LetsGo') || '¡A por más!'}</button>
     </div>
   `;
