@@ -462,7 +462,213 @@ public static class WorkoutEndpoints
         .RequireAuthorization();
 
         MapRestPush(app);
+        MapGoals(app);
         return app;
+    }
+
+    // -- Objetivos (levantar X kg / llegar a una medida) --
+    private static readonly Dictionary<string, Func<BodyMeasurement, decimal?>> GoalMeasureFields = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["weight"] = m => m.Weight, ["bodyFat"] = m => m.BodyFat, ["waist"] = m => m.Waist,
+        ["chest"] = m => m.Chest, ["hips"] = m => m.Hips, ["neck"] = m => m.Neck,
+        ["bicepLeft"] = m => m.BicepLeft, ["bicepRight"] = m => m.BicepRight,
+        ["thighLeft"] = m => m.ThighLeft, ["thighRight"] = m => m.ThighRight,
+        ["calfLeft"] = m => m.CalfLeft, ["calfRight"] = m => m.CalfRight,
+    };
+
+    private const int MaxGoalsPerUser = 20;
+
+    /// <summary>Heaviest weight actually lifted (≥1 rep) on this exercise, from every logged set.</summary>
+    public static double? BestLift(FitCycleDbContext db, int userId, string exerciseName)
+    {
+        var lower = exerciseName.Trim().ToLower();
+        var logs = db.WorkoutExerciseLogs
+            .Where(l => l.WorkoutSession!.UserId == userId && l.ExerciseName.ToLower() == lower)
+            .Select(l => new { l.Weight, l.Reps, l.SetDetails })
+            .ToList();
+        double? best = null;
+        void Consider(double w) { if (w > 0 && (best is null || w > best)) best = w; }
+        foreach (var log in logs)
+        {
+            var hadDetails = false;
+            if (!string.IsNullOrWhiteSpace(log.SetDetails))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(log.SetDetails);
+                    if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                        foreach (var set in doc.RootElement.EnumerateArray())
+                        {
+                            hadDetails = true;
+                            var reps = ReadNumber(set, "reps");
+                            if (reps is not null && reps < 1) continue;
+                            if (ReadNumber(set, "weight") is double w) Consider(w);
+                        }
+                }
+                catch (JsonException) { /* fall back to the log's summary weight */ }
+            }
+            if (!hadDetails && log.Reps > 0) Consider((double)log.Weight);
+        }
+        return best;
+    }
+
+    private static double? ReadNumber(JsonElement obj, string name)
+    {
+        if (obj.ValueKind != JsonValueKind.Object || !obj.TryGetProperty(name, out var v)) return null;
+        if (v.ValueKind == JsonValueKind.Number) return v.GetDouble();
+        if (v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString()?.Replace(',', '.'),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d)) return d;
+        return null;
+    }
+
+    private static double? LatestMeasure(List<BodyMeasurement> measurementsNewestFirst, string field)
+    {
+        var get = GoalMeasureFields[field];
+        foreach (var m in measurementsNewestFirst)
+            if (get(m) is decimal v && v > 0) return (double)v;
+        return null;
+    }
+
+    private static double? CurrentGoalValue(FitCycleDbContext db, int userId, GoalEntity g, List<BodyMeasurement> measurements) =>
+        g.Kind == "lift" ? BestLift(db, userId, g.ExerciseName ?? "") : LatestMeasure(measurements, g.Field ?? "weight");
+
+    private static void MapGoals(WebApplication app)
+    {
+        static int Uid(ClaimsPrincipal user) => int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+
+        // List with live progress. Marks goals achieved the first time the real logs reach the
+        // target, and flags each newly achieved one ONCE (celebrate) so the client can cheer.
+        app.MapGet("/goals", (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var goals = db.Goals.Where(g => g.UserId == userId).ToList();
+            var measurements = goals.Any(g => g.Kind == "measure")
+                ? db.BodyMeasurements.Where(m => m.UserId == userId).OrderByDescending(m => m.MeasuredAt).ToList()
+                : [];
+            var views = new List<object>();
+            foreach (var g in goals.OrderBy(g => g.AchievedAt is not null).ThenBy(g => g.Deadline ?? DateTime.MaxValue).ThenBy(g => g.CreatedAt))
+            {
+                var current = CurrentGoalValue(db, userId, g, measurements);
+                if (g.Kind == "measure" && g.StartValue is null && current is not null) g.StartValue = current;
+
+                bool reached;
+                double progress;
+                if (g.Kind == "lift")
+                {
+                    reached = current >= g.Target;
+                    progress = current is double c ? Math.Clamp(c / g.Target, 0, 1) : 0;
+                }
+                else
+                {
+                    var start = g.StartValue ?? current;
+                    var decreasing = start is double s0 && g.Target < s0;
+                    reached = current is double c && (decreasing ? c <= g.Target : c >= g.Target);
+                    progress = current is double cur && start is double st
+                        ? (Math.Abs(st - g.Target) < 1e-9 ? 1 : Math.Clamp((st - cur) / (st - g.Target), 0, 1))
+                        : 0;
+                }
+                if (reached && g.AchievedAt is null) g.AchievedAt = DateTime.UtcNow;
+                var celebrate = g.AchievedAt is not null && !g.Celebrated;
+                if (celebrate) g.Celebrated = true;
+                views.Add(new
+                {
+                    id = g.Id, kind = g.Kind, exerciseName = g.ExerciseName, field = g.Field,
+                    target = g.Target, startValue = g.StartValue, current,
+                    progress = g.AchievedAt is not null ? 1 : Math.Round(progress, 4),
+                    deadline = g.Deadline, createdAt = g.CreatedAt, achievedAt = g.AchievedAt, celebrate,
+                });
+            }
+            db.SaveChanges();
+            return Results.Ok(views);
+        })
+        .WithName("GetGoals")
+        .RequireAuthorization();
+
+        // Exercises to pick from: the ones you've actually logged first (most frequent), then the catalog.
+        app.MapGet("/goals/exercise-options", (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var logged = db.WorkoutExerciseLogs
+                .Where(l => l.WorkoutSession!.UserId == userId && l.ExerciseName != "")
+                .GroupBy(l => l.ExerciseName)
+                .Select(grp => new { name = grp.Key, count = grp.Count() })
+                .OrderByDescending(x => x.count)
+                .Select(x => x.name)
+                .ToList();
+            var seen = new HashSet<string>(logged, StringComparer.OrdinalIgnoreCase);
+            var catalog = db.Exercises.Select(e => e.Name).ToList()
+                .Where(n => !string.IsNullOrWhiteSpace(n) && seen.Add(n))
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            return Results.Ok(new { logged, catalog });
+        })
+        .WithName("GetGoalExerciseOptions")
+        .RequireAuthorization();
+
+        app.MapPost("/goals", (SaveGoalRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var kind = (req.Kind ?? "").Trim().ToLowerInvariant();
+            if (kind is not ("lift" or "measure")) return Results.BadRequest(new { error = "Tipo de objetivo no válido." });
+            if (req.Target is not (> 0 and <= 1000)) return Results.BadRequest(new { error = "El valor objetivo debe estar entre 0 y 1000." });
+            if (db.Goals.Count(g => g.UserId == userId) >= MaxGoalsPerUser)
+                return Results.BadRequest(new { error = $"Máximo {MaxGoalsPerUser} objetivos. Borra alguno cumplido." });
+
+            var goal = new GoalEntity { UserId = userId, Kind = kind, Target = Math.Round(req.Target.Value, 2), CreatedAt = DateTime.UtcNow };
+            if (kind == "lift")
+            {
+                var name = (req.ExerciseName ?? "").Trim();
+                if (name.Length is 0 or > 200) return Results.BadRequest(new { error = "Elige un ejercicio." });
+                goal.ExerciseName = name;
+                goal.StartValue = BestLift(db, userId, name);
+            }
+            else
+            {
+                var field = GoalMeasureFields.Keys.FirstOrDefault(k => k.Equals(req.Field?.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (field is null) return Results.BadRequest(new { error = "Medida no válida." });
+                goal.Field = field;
+                goal.StartValue = LatestMeasure(db.BodyMeasurements.Where(m => m.UserId == userId).OrderByDescending(m => m.MeasuredAt).ToList(), field);
+            }
+            goal.Deadline = req.Deadline?.Date;
+            db.Goals.Add(goal);
+            db.SaveChanges();
+            return Results.Created($"/goals/{goal.Id}", new { id = goal.Id });
+        })
+        .WithName("CreateGoal")
+        .RequireAuthorization();
+
+        // Edit target / deadline. A new target re-opens the goal (it's re-checked on the next list).
+        app.MapPut("/goals/{id:int}", (int id, SaveGoalRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var goal = db.Goals.FirstOrDefault(g => g.Id == id && g.UserId == userId);
+            if (goal is null) return Results.NotFound();
+            if (req.Target is not (> 0 and <= 1000)) return Results.BadRequest(new { error = "El valor objetivo debe estar entre 0 y 1000." });
+            var target = Math.Round(req.Target.Value, 2);
+            if (Math.Abs(target - goal.Target) > 1e-9)
+            {
+                goal.Target = target;
+                goal.AchievedAt = null;
+                goal.Celebrated = false;
+            }
+            goal.Deadline = req.Deadline?.Date;
+            db.SaveChanges();
+            return Results.Ok(new { id = goal.Id });
+        })
+        .WithName("UpdateGoal")
+        .RequireAuthorization();
+
+        app.MapDelete("/goals/{id:int}", (int id, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var goal = db.Goals.FirstOrDefault(g => g.Id == id && g.UserId == userId);
+            if (goal is null) return Results.NotFound();
+            db.Goals.Remove(goal);
+            db.SaveChanges();
+            return Results.NoContent();
+        })
+        .WithName("DeleteGoal")
+        .RequireAuthorization();
     }
 
     // -- Avisos push de fin de descanso (suenan con el móvil bloqueado) --
@@ -577,6 +783,7 @@ public static class WorkoutEndpoints
     }
 }
 
+public record SaveGoalRequest(string? Kind, string? ExerciseName, string? Field, double? Target, DateTime? Deadline);
 public record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Auth);
 public record PushEndpointRequest(string? Endpoint);
 public record PushRestRequest(string? Endpoint, int Seconds, string? Title, string? Body);

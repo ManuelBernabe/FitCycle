@@ -1959,6 +1959,30 @@ body {
 .restpush-status:empty { display: none; }
 .restpush-status.ok { color: var(--success-text); }
 
+/* ===== Goals (home) ===== */
+.goals-card { background: var(--card-bg); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow-sm); }
+.goals-card:empty { display: none; }
+.goals-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.goals-title { font-size: 16px; font-weight: 800; color: var(--text); }
+.goals-empty { font-size: 13px; color: var(--text-light); line-height: 1.5; padding: 2px 0 4px; }
+.goal-row {
+  display: block; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--border-light);
+  padding: 10px 0 8px; font: inherit; color: inherit; cursor: pointer;
+}
+.goal-row:first-of-type { border-top: none; }
+.goal-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.goal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--text); }
+.goal-chip { flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-faint); border-radius: 999px; padding: 2px 8px; }
+.goal-chip.late { color: var(--warning-text); background: var(--warning-faint); }
+.goal-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 7px 0 5px; }
+.goal-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--primary-light)); transition: width .5s ease; }
+.goal-row.done .goal-bar-fill { background: var(--success, #28a745); }
+.goal-row.done .goal-name { color: var(--text-light); }
+.goal-detail { font-size: 12.5px; color: var(--text-light); }
+.goals-more { display: block; width: 100%; background: none; border: none; color: var(--primary); font: inherit; font-size: 13px; font-weight: 700; padding: 8px 0 0; cursor: pointer; }
+.goals-edit-name { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.goal-hint { font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.45; }
+
 /* ===== Progress photos (measurements) ===== */
 .pp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .pp-head .card-title { margin: 0; }

@@ -88,6 +88,7 @@ export function render() {
             ${mockStat('🔥', '5', t('Streak'))}
             ${mockStat('📅', t('Today'), t('LastWorkout'))}
           </div>
+          ${tip(t('TutHomeGoals'), 'var(--primary-faint)', 'var(--primary)')}
         `)}
 
         <!-- 4. Rutina semanal -->
