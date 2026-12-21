@@ -229,7 +229,7 @@ public class DatabaseBackupService
             };
             var fileName = $"fitcycle_{now:yyyyMMdd_HHmm}.zip";
             // Railway sets these; naming the source tells copies from different environments apart.
-            var source = string.Join(" / ", new[] { Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME"),
+            var source = string.Join(" / ", new[] { Environment.GetEnvironmentVariable("RAILWAY_PROJECT_NAME"), Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME"),
                 Environment.GetEnvironmentVariable("RAILWAY_SERVICE_NAME") }.Where(v => !string.IsNullOrWhiteSpace(v)));
             if (source.Length == 0) source = Environment.MachineName;
             var attach = gz.LongLength <= MaxAttachmentBytes;
