@@ -1956,6 +1956,36 @@ body {
 .warmup-setting { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
 .warmup-setting input { width: 22px; height: 22px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 
+/* ===== Weekly sets per muscle group (stats) ===== */
+.mgv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.mgv-head .card-title { margin: 0; }
+.mgv-nav { display: flex; align-items: center; gap: 6px; }
+.mgv-nav-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card-bg); color: var(--primary); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.mgv-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.mgv-week { font-size: 13px; font-weight: 600; color: var(--text-light); min-width: 90px; text-align: center; }
+.mgv-row { display: grid; grid-template-columns: minmax(70px, 30%) 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
+.mgv-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.mgv-track { position: relative; height: 14px; background: var(--surface-2); border-radius: 7px; overflow: hidden; }
+.mgv-band { position: absolute; top: 0; bottom: 0; background: var(--success-faint); border-left: 1px dashed var(--success-border); border-right: 1px dashed var(--success-border); }
+.mgv-fill { position: relative; height: 100%; border-radius: 7px; transition: width 0.4s var(--ease-out); }
+.mgv-fill.low { background: var(--accent); }
+.mgv-fill.ok { background: var(--success); }
+.mgv-fill.high { background: var(--primary); }
+.mgv-fill.zero { width: 0 !important; }
+.mgv-value { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 48px; text-align: right; }
+.mgv-delta { font-size: 11px; margin-left: 4px; color: var(--text-muted); }
+.mgv-delta.up { color: var(--success-text); }
+.mgv-delta.down { color: var(--danger); }
+.mgv-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; color: var(--text-muted); margin-top: 8px; align-items: center; }
+.mgv-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.mgv-swatch.band { background: var(--success-faint); border: 1px dashed var(--success-border); }
+.mgv-swatch.low { background: var(--accent); }
+.mgv-swatch.ok { background: var(--success); }
+.mgv-swatch.high { background: var(--primary); }
+
 /* ===== Effort per set (RIR) ===== */
 .rir-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .rir-label { font-size: 11px; color: var(--text-light); font-weight: 600; }

@@ -44,6 +44,119 @@ function workoutVolume(exLogs) {
   return Math.round(vol);
 }
 
+// ── Weekly sets per muscle group ──
+// Counts the sets logged in each workout (setDetails length, else Sets) per muscle group,
+// Monday–Sunday. 10–20 weekly sets per muscle is the usual hypertrophy reference range.
+export const VOLUME_RANGE = [10, 20];
+let volWeekOffset = 0;   // 0 = this week, -1 = last week…
+let volWorkouts = [];
+let volPlanned = [];     // muscle groups in the weekly routine (shown even with 0 sets)
+
+function weekStart(d) {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); // back to Monday
+  return x;
+}
+
+function logSetCount(log) {
+  try {
+    const d = JSON.parse(log.setDetails || log.SetDetails || '');
+    if (Array.isArray(d) && d.length) return d.length;
+  } catch { /* plain sets */ }
+  return log.sets || log.Sets || 0;
+}
+
+/** { muscleGroup: sets } for workouts completed in [from, to). */
+export function setsByMuscleGroup(workouts, from, to) {
+  const out = {};
+  for (const w of workouts || []) {
+    const at = new Date(w.completedAt || w.CompletedAt);
+    if (!(at >= from && at < to)) continue;
+    for (const log of w.exerciseLogs || w.ExerciseLogs || []) {
+      const mg = (log.muscleGroupName || log.MuscleGroupName || '').trim();
+      if (!mg) continue;
+      out[mg] = (out[mg] || 0) + logSetCount(log);
+    }
+  }
+  return out;
+}
+
+function shortDate(d) {
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+function renderMgVolume() {
+  const el = document.getElementById('mg-volume');
+  if (!el) return;
+  const start = weekStart(new Date());
+  start.setDate(start.getDate() + volWeekOffset * 7);
+  const end = new Date(start); end.setDate(end.getDate() + 7);
+  const prevStart = new Date(start); prevStart.setDate(prevStart.getDate() - 7);
+  const cur = setsByMuscleGroup(volWorkouts, start, end);
+  // The running week is compared with last week up to the same moment, not the whole
+  // week — otherwise every Monday would show big drops.
+  const prevEnd = volWeekOffset === 0 ? new Date(prevStart.getTime() + (Date.now() - start.getTime())) : start;
+  const prev = setsByMuscleGroup(volWorkouts, prevStart, prevEnd);
+
+  const oldest = volWorkouts.reduce((m, w) => {
+    const at = new Date(w.completedAt || w.CompletedAt);
+    return at < m ? at : m;
+  }, new Date());
+  const canPrev = start > weekStart(oldest);
+  const canNext = volWeekOffset < 0;
+
+  const names = [...new Set([...Object.keys(cur), ...volPlanned])];
+  names.sort((a, b) => (cur[b] || 0) - (cur[a] || 0) || mgTranslate(a).localeCompare(mgTranslate(b)));
+  const [lo, hi] = VOLUME_RANGE;
+  const scale = Math.max(hi + 4, ...names.map(n => cur[n] || 0));
+  const pct = v => (v / scale * 100).toFixed(1);
+  const total = names.reduce((s, n) => s + (cur[n] || 0), 0);
+  const label = volWeekOffset === 0 ? t('ThisWeek')
+    : volWeekOffset === -1 ? t('LastWeek')
+    : `${shortDate(start)} – ${shortDate(new Date(end - 1))}`;
+
+  const rows = names.map(n => {
+    const v = cur[n] || 0;
+    const p = prev[n] || 0;
+    const status = v === 0 ? 'zero' : v < lo ? 'low' : v <= hi ? 'ok' : 'high';
+    const delta = v - p;
+    const deltaHtml = p > 0 || v > 0
+      ? (delta > 0 ? `<span class="mgv-delta up">&#9650;${delta}</span>` : delta < 0 ? `<span class="mgv-delta down">&#9660;${-delta}</span>` : '<span class="mgv-delta">=</span>')
+      : '';
+    return `
+      <div class="mgv-row">
+        <div class="mgv-name">${escapeHtml(mgTranslate(n))}</div>
+        <div class="mgv-track" title="${v} / ${lo}–${hi}">
+          <div class="mgv-band" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%;"></div>
+          <div class="mgv-fill ${status}" style="width:${pct(v)}%;"></div>
+        </div>
+        <div class="mgv-value"><strong>${v}</strong>${deltaHtml}</div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="mgv-head">
+      <div class="card-title">${t('MgVolumeTitle')}</div>
+      <div class="mgv-nav">
+        <button class="mgv-nav-btn" data-week="-1" ${canPrev ? '' : 'disabled'} aria-label="${t('LastWeek')}">&#8249;</button>
+        <span class="mgv-week">${escapeHtml(label)}</span>
+        <button class="mgv-nav-btn" data-week="1" ${canNext ? '' : 'disabled'} aria-label="${t('ThisWeek')}">&#8250;</button>
+      </div>
+    </div>
+    ${names.length ? rows : `<div class="text-muted" style="font-size:13px;padding:8px 0;">${t('MgVolumeEmpty')}</div>`}
+    <div class="mgv-legend">
+      <span><span class="mgv-swatch band"></span>${t('MgVolumeRange', lo, hi)}</span>
+      <span>${t('MgVolumeTotal', total)}</span>
+    </div>
+    <div class="mgv-legend">
+      <span><span class="mgv-swatch low"></span>${t('MgVolumeLow')}</span>
+      <span><span class="mgv-swatch ok"></span>${t('MgVolumeOk')}</span>
+      <span><span class="mgv-swatch high"></span>${t('MgVolumeHigh')}</span>
+      <span><span class="mgv-delta up" style="margin:0;">&#9650;</span><span class="mgv-delta down" style="margin:0 4px 0 0;">&#9660;</span>${t(volWeekOffset === 0 ? 'MgVolumeVsPrevSoFar' : 'MgVolumeVsPrev')}</span>
+    </div>`;
+}
+
 export function render() {
   return `
     <div class="page">
@@ -67,6 +180,12 @@ export async function mount() {
       api.get('/workouts'),
       api.get('/achievements').catch(() => null),
     ]);
+    const routines = await api.get('/routines').catch(() => null);
+    const rDays = routines?.days || routines?.Days || (Array.isArray(routines) ? routines : []);
+    volPlanned = [...new Set(rDays.flatMap(d => (d.exercises || d.Exercises || [])
+      .map(e => (e.muscleGroupName || e.MuscleGroupName || '').trim()).filter(Boolean)))];
+    volWorkouts = workouts || [];
+    volWeekOffset = 0;
 
     if (!stats || stats.totalWorkouts === 0) {
       container.innerHTML = `
@@ -100,6 +219,9 @@ export async function mount() {
         </div>
       </div>
     `;
+
+    // Weekly sets per muscle group (filled by renderMgVolume after insertion)
+    html += `<div id="mg-volume" class="card mb-8"></div>`;
 
     // Recent workout history — FIRST, before any chart: each day shows the
     // muscle groups trained (colored chips), exercise count, duration, volume.
@@ -231,6 +353,13 @@ export async function mount() {
     }
 
     container.innerHTML = html;
+    renderMgVolume();
+    document.getElementById('mg-volume')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-week]');
+      if (!btn || btn.disabled) return;
+      volWeekOffset = Math.min(0, volWeekOffset + Number(btn.dataset.week));
+      renderMgVolume();
+    });
 
     // Make history items expandable to show exercise details
     container.querySelectorAll('.history-item').forEach((item) => {
