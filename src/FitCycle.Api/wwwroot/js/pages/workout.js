@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { offline } from '../offline.js';
 import { auth } from '../auth.js';
 import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal } from '../utils.js';
+import { scheduleRestPush, cancelRestPush } from '../push.js';
 
 let dayNum = 0;
 let exercises = [];
@@ -1472,9 +1473,14 @@ let restOverlayInterval = null;
 // "What's next?" shortcut can start a native watch timer for the remaining rest.
 let restOverlayEndsAt = 0;
 
-function closeRestOverlay() {
+function closeRestOverlay({ replacing = false } = {}) {
   if (restOverlayInterval) { clearInterval(restOverlayInterval); restOverlayInterval = null; }
-  if (restOverlayEndsAt) { restOverlayEndsAt = 0; patchStoredRest(0); scheduleWatchPublish(); }
+  if (restOverlayEndsAt) {
+    restOverlayEndsAt = 0; patchStoredRest(0); scheduleWatchPublish();
+    // Skipped, or ended with the app on screen: drop the lock-screen push (a new rest
+    // replaces it server-side, so no cancel when one is about to be scheduled).
+    if (!replacing) cancelRestPush();
+  }
   document.getElementById('rest-overlay')?.remove();
   // The set starts now — give the user the full idle window before the privacy guard
   // may release the wake lock (long sets shouldn't end with a dimmed screen).
@@ -1625,7 +1631,7 @@ async function showExerciseHistoryModal() {
 function showRestOverlay(totalSeconds) {
   totalSeconds = Math.max(0, Math.floor(totalSeconds || 0));
   if (totalSeconds <= 0) return;
-  closeRestOverlay();
+  closeRestOverlay({ replacing: true });
   stopTempoMetronome(); // the set is over — the rep rhythm must not keep beeping
 
   const RADIUS = 95;
@@ -1635,9 +1641,14 @@ function showRestOverlay(totalSeconds) {
   // currentIndex/currentSet to the UPCOMING set (and on a manual Start rest, the current
   // set IS the one about to be done) — so this always describes what comes after the rest.
   let nextCard = '';
+  let pushBody = '';
   const nx = exercises[currentIndex];
   const nxSet = nx?.setDetails?.[currentSet];
   if (nxSet) {
+    {
+      const pw = Number(nxSet.weight) || 0;
+      pushBody = `${t('NextUp')}: ${exTranslate(nx.exerciseName || nx.ExerciseName || nx.name || nx.Name || '')} · ${t('SetN', currentSet + 1, nx.setDetails.length)} · ${nxSet.reps} reps${pw > 0 ? ` × ${String(pw).replace('.', ',')} kg` : ''}`;
+    }
     const nxName = exTranslate(nx.exerciseName || nx.ExerciseName || nx.name || nx.Name || '');
     const w = Number(nxSet.weight) || 0;
     const line = w > 0
@@ -1698,6 +1709,8 @@ function showRestOverlay(totalSeconds) {
   restOverlayEndsAt = endsAt;
   patchStoredRest(endsAt); // a relaunch mid-rest resumes the same countdown
   scheduleWatchPublish();
+  // Lock-screen notice: iOS freezes this page when the phone locks, so the server rings.
+  scheduleRestPush(totalSeconds, `⏰ ${t('RestEnded')}`, pushBody);
   const numEl = overlay.querySelector('#rest-count');
   const ringEl = overlay.querySelector('#rest-ring');
   let lastShown = totalSeconds;

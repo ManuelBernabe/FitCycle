@@ -4,8 +4,63 @@ import { t, availableLanguages, languageDisplayName, currentLanguage, setLanguag
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { showAlert, showConfirm, getTheme, setTheme, escapeHtml } from '../utils.js';
+import { pushSupport, isRestPushOn, enableRestPush, disableRestPush, sendTestPush } from '../push.js';
 
 let allUsers = [];
+
+function restPushHint() {
+  const support = pushSupport();
+  if (support === 'install') return t('RestPushInstall');
+  if (support === 'unsupported') return t('RestPushUnsupported');
+  if (Notification.permission === 'denied') return t('RestPushDenied');
+  return '';
+}
+
+function mountRestPushSetting() {
+  const box = document.getElementById('restpush-setting');
+  const status = document.getElementById('restpush-status');
+  const testBtn = document.getElementById('restpush-test');
+  if (!box || !status) return;
+  const showHint = (msg, ok = false) => {
+    status.textContent = msg || '';
+    status.classList.toggle('ok', ok);
+    status.style.display = msg ? '' : 'none';
+  };
+  showHint(restPushHint());
+
+  box.addEventListener('change', async () => {
+    box.disabled = true;
+    try {
+      if (box.checked) {
+        const r = await enableRestPush(); // inside the tap: iOS shows the permission prompt
+        box.checked = r === 'on';
+        showHint(r === 'on' ? t('RestPushOn') : r === 'denied' ? t('RestPushDenied') : restPushHint(), r === 'on');
+      } else {
+        await disableRestPush();
+        showHint('');
+      }
+    } catch (err) {
+      box.checked = false;
+      localStorage.setItem('fc_rest_push', 'off');
+      showHint(t('ErrorFmt', err.message));
+    } finally {
+      box.disabled = pushSupport() !== 'ok';
+      if (testBtn) testBtn.style.display = box.checked ? '' : 'none';
+    }
+  });
+
+  testBtn?.addEventListener('click', async () => {
+    testBtn.disabled = true;
+    try {
+      await sendTestPush(`⏰ ${t('RestEnded')}`, t('RestPushTestBody'));
+      showHint(t('RestPushTestSent'), true);
+    } catch (err) {
+      showHint(t('ErrorFmt', err.message));
+    } finally {
+      testBtn.disabled = false;
+    }
+  });
+}
 
 export function render() {
   const username = auth.getUsername() || '?';
@@ -102,6 +157,21 @@ export function render() {
               <span style="font-size:13px;color:var(--text-light);">${t('WarmupSettingDesc')}</span>
             </span>
           </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Rest-over push notification (rings with the phone locked) -->
+        <div class="account-section">
+          <label class="warmup-setting">
+            <input type="checkbox" id="restpush-setting" ${isRestPushOn() ? 'checked' : ''} ${pushSupport() !== 'ok' ? 'disabled' : ''}>
+            <span>
+              <span style="font-size:15px;font-weight:bold;display:block;">${t('RestPushSetting')}</span>
+              <span style="font-size:13px;color:var(--text-light);">${t('RestPushSettingDesc')}</span>
+            </span>
+          </label>
+          <div id="restpush-status" class="restpush-status"></div>
+          <button class="btn btn-sm btn-outline" id="restpush-test" style="margin-top:8px;${isRestPushOn() ? '' : 'display:none;'}">${t('RestPushTest')}</button>
         </div>
 
         <div class="divider"></div>
@@ -233,6 +303,8 @@ export async function mount() {
   document.getElementById('warmup-setting')?.addEventListener('change', (e) => {
     localStorage.setItem('fc_warmups', e.target.checked ? 'on' : 'off');
   });
+
+  mountRestPushSetting();
 
   // Language change
   document.getElementById('account-lang-select')?.addEventListener('change', (e) => {

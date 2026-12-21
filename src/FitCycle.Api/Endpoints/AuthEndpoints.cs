@@ -228,6 +228,7 @@ public static class AuthEndpoints
                 if (!deleted) return Results.NotFound();
                 // Progress photos are private body pictures: remove rows and files with the user.
                 db.ProgressPhotos.RemoveRange(db.ProgressPhotos.Where(p => p.UserId == id));
+                db.PushSubscriptions.RemoveRange(db.PushSubscriptions.Where(s => s.UserId == id));
                 await db.SaveChangesAsync();
                 photos.DeleteAllForUser(id);
                 return Results.Ok(new { message = "Usuario eliminado." });

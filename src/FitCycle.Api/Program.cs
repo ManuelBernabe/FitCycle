@@ -87,6 +87,15 @@ var progressPhotosRoot = builder.Configuration["ProgressPhotos:Root"] is { Lengt
 builder.Services.AddSingleton(new ProgressPhotoStore(progressPhotosRoot));
 builder.Services.AddHostedService<FitCycle.Api.BackupScheduler>();
 
+// Web Push (rest-over notice with the phone locked). VAPID keys live next to the DB so they
+// survive redeploys — a new key would silently invalidate every device's subscription.
+var pushKeyDir = Path.GetDirectoryName(Path.GetFullPath(
+    System.Text.RegularExpressions.Regex.Match(connStr, @"Data Source=(.+?)(?:;|$)").Groups[1].Value is { Length: > 0 } pushDbFile ? pushDbFile : "fitcycle.db")) ?? ".";
+builder.Services.AddSingleton(FitCycle.Api.Push.VapidKeys.LoadOrCreate(builder.Configuration, pushKeyDir));
+builder.Services.AddHttpClient<FitCycle.Api.Push.IPushSender, FitCycle.Api.Push.WebPushSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<FitCycle.Api.Push.RestPushScheduler>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<FitCycle.Api.Push.RestPushScheduler>());
+
 // AI providers (Groq primary, OpenRouter fallback, Gemini as last resort)
 var groqSettings = builder.Configuration.GetSection("Groq").Get<GroqSettings>() ?? new GroqSettings();
 var openRouterSettings = builder.Configuration.GetSection("OpenRouter").Get<OpenRouterSettings>() ?? new OpenRouterSettings();

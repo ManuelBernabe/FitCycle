@@ -42,3 +42,5 @@ Thumbs.db
 
 ## Progress photos stored locally in dev (private user images)
 progress-photos/
+vapid-keys.json
+jwt-signing.key

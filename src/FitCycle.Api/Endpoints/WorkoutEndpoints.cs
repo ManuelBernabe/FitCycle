@@ -461,6 +461,121 @@ public static class WorkoutEndpoints
         .WithName("SaveExerciseNote")
         .RequireAuthorization();
 
+        MapRestPush(app);
         return app;
     }
+
+    // -- Avisos push de fin de descanso (suenan con el móvil bloqueado) --
+    // Only real browser push services: the server POSTs to the endpoint the client gives,
+    // so anything else would let a user make the server call arbitrary URLs (SSRF).
+    private static readonly string[] PushHostSuffixes =
+        [".push.apple.com", "fcm.googleapis.com", "android.googleapis.com", ".push.services.mozilla.com", ".notify.windows.com"];
+
+    public static bool IsAllowedPushEndpoint(string? endpoint) =>
+        Uri.TryCreate(endpoint, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.IsDefaultPort
+        && PushHostSuffixes.Any(sfx => sfx.StartsWith('.')
+            ? u.Host.EndsWith(sfx, StringComparison.OrdinalIgnoreCase)
+            : u.Host.Equals(sfx, StringComparison.OrdinalIgnoreCase));
+
+    private static string Clip(string? s, int max) => string.IsNullOrWhiteSpace(s) ? "" : (s.Length > max ? s[..max] : s).Trim();
+
+    private static void MapRestPush(WebApplication app)
+    {
+        static int Uid(ClaimsPrincipal user) => int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+
+        app.MapGet("/push/vapid-public-key", (Push.VapidKeys vapid) => Results.Ok(new { publicKey = vapid.PublicKeyB64 }))
+            .WithName("GetVapidPublicKey")
+            .RequireAuthorization();
+
+        // Upsert by endpoint: a device that logs in as another user moves to that user.
+        app.MapPost("/push/subscribe", async (PushSubscribeRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            if (!IsAllowedPushEndpoint(req.Endpoint)) return Results.BadRequest(new { error = "Servicio de notificaciones no admitido." });
+            byte[] key, auth;
+            try { key = Push.WebPushCrypto.FromB64Url(req.P256dh ?? ""); auth = Push.WebPushCrypto.FromB64Url(req.Auth ?? ""); }
+            catch (FormatException) { return Results.BadRequest(new { error = "Claves de suscripción no válidas." }); }
+            if (key.Length != 65 || key[0] != 0x04 || auth.Length != 16) return Results.BadRequest(new { error = "Claves de suscripción no válidas." });
+
+            var userId = Uid(user);
+            var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == req.Endpoint);
+            if (sub is null)
+            {
+                sub = new PushSubscriptionEntity { Endpoint = req.Endpoint!, CreatedAt = DateTime.UtcNow };
+                db.PushSubscriptions.Add(sub);
+            }
+            sub.UserId = userId;
+            sub.P256dh = req.P256dh!.Trim();
+            sub.Auth = req.Auth!.Trim();
+            await db.SaveChangesAsync();
+            return Results.Ok(new { id = sub.Id });
+        })
+        .WithName("PushSubscribe")
+        .RequireAuthorization();
+
+        app.MapPost("/push/unsubscribe", async (PushEndpointRequest req, FitCycleDbContext db, Push.RestPushScheduler scheduler, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == req.Endpoint && s.UserId == userId);
+            if (sub is not null)
+            {
+                scheduler.Cancel(sub.Id);
+                db.PushSubscriptions.Remove(sub);
+                await db.SaveChangesAsync();
+            }
+            return Results.NoContent();
+        })
+        .WithName("PushUnsubscribe")
+        .RequireAuthorization();
+
+        // Start (or restart) the rest-over notice for this device. 404 = not subscribed
+        // here (e.g. the subscription expired) — the client re-subscribes and retries.
+        app.MapPost("/push/rest", async (PushRestRequest req, FitCycleDbContext db, Push.RestPushScheduler scheduler, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == req.Endpoint && s.UserId == userId);
+            if (sub is null) return Results.NotFound();
+            if (req.Seconds is < 1 or > 1800) return Results.BadRequest(new { error = "Duración de descanso no válida." });
+            var payload = JsonSerializer.Serialize(new
+            {
+                title = Clip(req.Title, 80) is { Length: > 0 } t ? t : "⏰",
+                body = Clip(req.Body, 160),
+                tag = "fc-rest",
+                url = "/#workout",
+            });
+            var due = scheduler.Schedule(sub.Id, TimeSpan.FromSeconds(req.Seconds), payload);
+            return Results.Ok(new { dueAt = due });
+        })
+        .WithName("ScheduleRestPush")
+        .RequireAuthorization();
+
+        app.MapPost("/push/rest/cancel", async (PushEndpointRequest req, FitCycleDbContext db, Push.RestPushScheduler scheduler, ClaimsPrincipal user) =>
+        {
+            var userId = Uid(user);
+            var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == req.Endpoint && s.UserId == userId);
+            if (sub is not null) scheduler.Cancel(sub.Id);
+            return Results.NoContent();
+        })
+        .WithName("CancelRestPush")
+        .RequireAuthorization();
+
+        // "Send a test" from Account: proves the whole chain (permission, keys, push service).
+        app.MapPost("/push/test", async (PushTestRequest req, FitCycleDbContext db, Push.RestPushScheduler scheduler, ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            var userId = Uid(user);
+            var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == req.Endpoint && s.UserId == userId, ct);
+            if (sub is null) return Results.NotFound();
+            var payload = JsonSerializer.Serialize(new { title = Clip(req.Title, 80), body = Clip(req.Body, 160), tag = "fc-test", url = "/#account" });
+            var result = await scheduler.SendAsync(sub.Id, payload, ct);
+            return result == Push.PushResult.Sent
+                ? Results.Ok(new { sent = true })
+                : Results.Json(new { error = result == Push.PushResult.Gone ? "La suscripción ha caducado." : "El servicio de notificaciones no respondió." }, statusCode: 502);
+        })
+        .WithName("TestPush")
+        .RequireAuthorization();
+    }
 }
+
+public record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Auth);
+public record PushEndpointRequest(string? Endpoint);
+public record PushRestRequest(string? Endpoint, int Seconds, string? Title, string? Body);
+public record PushTestRequest(string? Endpoint, string? Title, string? Body);

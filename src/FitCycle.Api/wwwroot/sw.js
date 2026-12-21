@@ -1,4 +1,4 @@
-const CACHE = 'fitcycle-v147';
+const CACHE = 'fitcycle-v148';
 // v2: bumped so every client drops the stale-while-revalidate copies of
 // /workouts/last-weights/* that were hiding freshly saved weights (v1.4.5 fix).
 const API_CACHE = 'fitcycle-api-v2';
@@ -10,7 +10,7 @@ const SHELL = ['/', '/css/app.css', '/js/app.js', '/js/api.js', '/js/auth.js', '
   '/js/pages/login.js', '/js/pages/home.js', '/js/pages/routines.js', '/js/pages/editday.js', '/js/pages/workout.js',
   '/js/pages/summary.js', '/js/pages/stats.js', '/js/pages/account.js', '/js/pages/measurements.js',
   '/js/pages/templates.js', '/js/pages/admin.js', '/js/pages/tutorial.js', '/js/pages/ai.js',
-  '/js/pages/calendar.js', '/js/pages/onboarding.js', '/js/pages/progress-photos.js'];
+  '/js/pages/calendar.js', '/js/pages/onboarding.js', '/js/pages/progress-photos.js', '/js/push.js'];
 
 // GET API paths to cache for offline reading
 const CACHEABLE_API = ['/routines', '/musclegroups', '/exercises', '/workouts', '/measurements', '/achievements'];
@@ -122,14 +122,43 @@ async function trimCache(cacheName, maxItems) {
   } catch { /* ignore */ }
 }
 
+// ── Web Push: "rest is over" (rings with the phone locked, when the app itself can't) ──
+self.addEventListener('push', e => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data?.text() || '' }; }
+  e.waitUntil(self.registration.showNotification(data.title || 'FitCycle', {
+    body: data.body || '',
+    tag: data.tag || 'fc-rest',
+    renotify: true,
+    requireInteraction: false,
+    icon: '/icons/icon-192.svg',
+    badge: '/icons/icon-192.svg',
+    vibrate: [200, 100, 200, 100, 200],
+    data: { url: data.url || '/#workout' },
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = e.notification.data?.url || '/#workout';
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const win = wins.find(w => new URL(w.url).origin === self.location.origin);
+    if (win) { try { await win.focus(); } catch { /* */ } return; }
+    await self.clients.openWindow(url);
+  })());
+});
+
 self.addEventListener('fetch', e => {
+  // Progress photos are private, and push calls are live control messages: never cached
+  // or re-dispatched by the service worker.
+  const path0 = new URL(e.request.url).pathname;
+  if (path0.startsWith('/progress-photos') || path0.startsWith('/push/')) return;
+
   // Multipart uploads: do NOT intercept — let the browser send them natively. Safari can
   // drop the body of a POST that the service worker re-dispatches with fetch(e.request),
   // which made PDF imports arrive as 0-byte files. The client invalidates the relevant
   // caches itself after these calls succeed.
-  // Progress photos are private: never cached or re-dispatched by the service worker.
-  if (new URL(e.request.url).pathname.startsWith('/progress-photos')) return;
-
   if (e.request.method !== 'GET') {
     const p = new URL(e.request.url).pathname;
     if (p === '/routines/import-pdf' || p === '/admin/backup/upload' || /^\/exercises\/\d+\/image$/.test(p)) return;

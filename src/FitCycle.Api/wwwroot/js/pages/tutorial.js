@@ -214,6 +214,7 @@ export function render() {
           ${tip(t('TutWorkoutTip12'), 'var(--success-faint)', 'var(--success-text)')}
           ${tip(t('TutWorkoutTip13'), 'var(--warning-faint)', 'var(--warning-text)')}
           ${tip(t('TutWorkoutTip14'), 'var(--primary-faint)', 'var(--primary)')}
+          ${tip(t('TutWorkoutTip15'))}
         `)}
 
         <!-- 7. Resumen -->

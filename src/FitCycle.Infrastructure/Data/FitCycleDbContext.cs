@@ -22,6 +22,7 @@ public class FitCycleDbContext : DbContext
     public DbSet<WatchTokenEntity> WatchTokens => Set<WatchTokenEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
     public DbSet<ProgressPhotoEntity> ProgressPhotos => Set<ProgressPhotoEntity>();
+    public DbSet<PushSubscriptionEntity> PushSubscriptions => Set<PushSubscriptionEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -145,6 +146,16 @@ public class FitCycleDbContext : DbContext
             e.HasIndex(p => new { p.UserId, p.TakenAt });
             e.Property(p => p.Pose).IsRequired().HasMaxLength(10);
             e.Property(p => p.FileKey).IsRequired().HasMaxLength(32);
+        });
+
+        modelBuilder.Entity<PushSubscriptionEntity>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.HasIndex(s => s.Endpoint).IsUnique();
+            e.HasIndex(s => s.UserId);
+            e.Property(s => s.Endpoint).IsRequired().HasMaxLength(1024);
+            e.Property(s => s.P256dh).IsRequired().HasMaxLength(128);
+            e.Property(s => s.Auth).IsRequired().HasMaxLength(64);
         });
 
         // RoutineTemplate
