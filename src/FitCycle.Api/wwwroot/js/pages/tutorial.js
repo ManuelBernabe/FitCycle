@@ -102,7 +102,7 @@ export function render() {
             </div>
           </div>
           ${tip(t('TutRoutinesTip'))}
-          ${tip(t('TutRoutinesTip2'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutRoutinesTip2'), 'var(--info-faint)', 'var(--info)')}
         `)}
 
         <!-- 5. Configurar ejercicios -->
@@ -150,7 +150,7 @@ export function render() {
           </div>
           ${tip(t('TutExercisesTip'))}
           ${tip(t('TutExercisesTip2'), 'var(--warning-faint)', 'var(--warning-text)')}
-          ${tip(t('TutExercisesTip3'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutExercisesTip3'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutExercisesTip4'), 'var(--primary-faint)', 'var(--primary)')}
         `)}
 
@@ -201,17 +201,18 @@ export function render() {
             </div>
           </div>
           ${tip(t('TutWorkoutTip'))}
-          ${tip(t('TutWorkoutTip2'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutWorkoutTip2'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutWorkoutTip3'), 'var(--warning-faint)', 'var(--warning-text)')}
-          ${tip(t('TutWorkoutTip4'), '#e8f5e9', '#2e7d32')}
+          ${tip(t('TutWorkoutTip4'), 'var(--success-faint)', 'var(--success-text)')}
           ${tip(t('TutWorkoutTip5'), 'var(--warning-faint)', 'var(--warning-text)')}
           ${tip(t('TutWorkoutTip6'), 'var(--primary-faint)', 'var(--primary)')}
-          ${tip(t('TutWorkoutTip7'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutWorkoutTip7'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutWorkoutTip8'), 'var(--warning-faint)', 'var(--warning-text)')}
           ${tip(t('TutWorkoutTip9'), 'var(--primary-faint)', 'var(--primary)')}
-          ${tip(t('TutWorkoutTip10'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutWorkoutTip10'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutWorkoutTip11'), 'var(--primary-faint)', 'var(--primary)')}
-          ${tip(t('TutWorkoutTip12'), '#e8f5e9', '#2e7d32')}
+          ${tip(t('TutWorkoutTip12'), 'var(--success-faint)', 'var(--success-text)')}
+          ${tip(t('TutWorkoutTip13'), 'var(--warning-faint)', 'var(--warning-text)')}
         `)}
 
         <!-- 7. Resumen -->
@@ -271,7 +272,7 @@ export function render() {
               <span>40kg</span><span>50kg</span><span>55kg</span><span>60kg</span><span>65kg</span>
             </div>
           </div>
-          ${tip(t('TutStatsTip2'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutStatsTip2'), 'var(--info-faint)', 'var(--info)')}
         `)}
 
         <!-- 9. Medidas corporales -->
@@ -300,7 +301,7 @@ export function render() {
             </svg>
           </div>
           ${tip(t('TutMeasurementsTip'))}
-          ${tip(t('TutMeasurementsTip2'), '#e3f2fd', '#1565c0')}
+          ${tip(t('TutMeasurementsTip2'), 'var(--info-faint)', 'var(--info)')}
         `)}
 
         <!-- 10. Cuenta -->

@@ -31,6 +31,10 @@ let myNotes = {};
 // Periodic autosave so a forgotten or crashed session can still recover the user's last
 // typed values from sessionStorage. Cleared on destroy() / finish.
 let autosaveInterval = null;
+// Warm-up sets ticked so far, per exercise id → array of booleans (guidance only, never logged).
+let warmDone = {};
+// Per-exercise manual open/closed override of the warm-up box.
+let warmOpen = {};
 
 const STORAGE_KEY = 'workout_progress';
 // A session counts as "in progress" while it was touched within this window.
@@ -51,6 +55,7 @@ function saveProgress() {
     startedAt: startedAt?.toISOString(),
     updatedAt: new Date().toISOString(),
     restEndsAt: restOverlayEndsAt || 0,
+    warmups: warmDone,
     exercises: exercises.map(ex => ({
       exerciseId: ex.exerciseId || ex.ExerciseId || ex.id || ex.Id,
       setDetails: ex.setDetails,
@@ -247,6 +252,7 @@ export async function mount(params) {
       startedAt = saved.startedAt ? new Date(saved.startedAt) : new Date();
       currentIndex = Math.min(saved.currentIndex || 0, exercises.length - 1);
       currentSet = saved.currentSet || 0;
+      warmDone = saved.warmups && typeof saved.warmups === 'object' ? saved.warmups : {};
       for (const savedEx of saved.exercises) {
         const match = exercises.find(ex =>
           (ex.exerciseId || ex.ExerciseId || ex.id || ex.Id) === savedEx.exerciseId
@@ -269,7 +275,9 @@ export async function mount(params) {
       startedAt = new Date();
       currentIndex = 0;
       currentSet = 0;
+      warmDone = {};
     }
+    warmOpen = {};
 
     renderExercise();
     // Persist right away so the session is resumable even if iOS kills the app before
@@ -484,6 +492,8 @@ function renderExercise() {
         </div>
 
         <div class="set-indicator" style="margin:6px 0;">${setDots}</div>
+
+        ${currentSet === 0 ? `<div id="warmup-box">${buildWarmupBox(ex, currentSetData.weight)}</div>` : ''}
 
         <div style="background:var(--surface-2);border-radius:10px;padding:8px 12px;margin:0 auto;max-width:300px;">
           <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;">
@@ -745,7 +755,7 @@ function renderExercise() {
   // Auto-save on weight/reps input change. The weight input uses a datalist so users can
   // either tap from suggestions (0.25 kg steps up to 150 kg) or just type a custom value.
   document.getElementById('workout-weight')?.addEventListener('change', () => { saveCurrentSetValues(); saveProgress(); });
-  document.getElementById('workout-weight')?.addEventListener('input', () => { saveCurrentSetValues(); saveProgress(); });
+  document.getElementById('workout-weight')?.addEventListener('input', () => { saveCurrentSetValues(); saveProgress(); refreshWarmupBox(); });
   // Extra safety net: when the user moves focus away from the weight input (tap on another
   // control, soft keyboard dismiss), force a final save. The change/input events already
   // cover most paths but mobile browsers sometimes skip `change` when the user just blurs.
@@ -777,6 +787,7 @@ function renderExercise() {
     showPlateCalcModal();
   });
   document.getElementById('workout-mynote')?.addEventListener('click', showMyNoteModal);
+  document.getElementById('warmup-box')?.addEventListener('click', onWarmupClick);
 
   document.getElementById('timer-start')?.addEventListener('click', onTimerStartClicked);
   document.getElementById('timer-reset')?.addEventListener('click', onTimerResetClicked);
@@ -1856,6 +1867,92 @@ function computePlates(target, bar, plates) {
   return { counts, remaining, achieved, perSide };
 }
 
+// ── Warm-up sets ──
+// Suggested ramp-up before the first working set. Pure guidance: ticks are kept with the
+// session progress but nothing is saved as a set, so stats, PRs and progression hints
+// only ever see working sets. Turned off from Account (localStorage fc_warmups = 'off').
+
+const WARMUP_MIN_KG = 20;
+
+export function warmupsEnabled() {
+  return localStorage.getItem('fc_warmups') !== 'off';
+}
+
+/** Ramp to the working weight: heavier work gets more (and lighter) steps. Rounded to 2.5 kg. */
+export function warmupPlan(workKg) {
+  const w = Number(workKg) || 0;
+  if (w < WARMUP_MIN_KG) return [];
+  const steps = w >= 60 ? [[40, 8], [60, 5], [80, 3]]
+    : w >= 35 ? [[50, 8], [75, 4]]
+    : [[60, 6]];
+  const out = [];
+  for (const [pct, reps] of steps) {
+    const kg = Math.round((w * pct / 100) / 2.5) * 2.5;
+    if (kg > 0 && kg < w && !out.some(s => s.kg === kg)) out.push({ pct, reps, kg });
+  }
+  return out;
+}
+
+function exKey(ex) {
+  return String(ex.exerciseId || ex.ExerciseId || ex.id || ex.Id || ex.exerciseName || '');
+}
+
+function buildWarmupBox(ex, workKg) {
+  if (!warmupsEnabled()) return '';
+  const plan = warmupPlan(workKg);
+  if (plan.length === 0) return '';
+  const key = exKey(ex);
+  const done = Array.isArray(warmDone[key]) ? warmDone[key] : [];
+  const doneCount = plan.filter((_, i) => done[i]).length;
+  const allDone = doneCount === plan.length;
+  // Open by default on the first exercise of each muscle group (the later ones are already warm).
+  const mg = (ex.muscleGroupName || ex.MuscleGroupName || '').toLowerCase();
+  const firstOfGroup = exercises.findIndex(e => (e.muscleGroupName || e.MuscleGroupName || '').toLowerCase() === mg) === currentIndex;
+  const open = warmOpen[key] ?? (firstOfGroup && !allDone);
+  const rows = plan.map((s, i) => `
+    <button class="warmup-row ${done[i] ? 'done' : ''}" data-warm="${i}">
+      <span class="warmup-check">${done[i] ? '&#10003;' : ''}</span>
+      <span class="warmup-pct">${s.pct}%</span>
+      <span class="warmup-load">${String(s.kg).replace('.', ',')} kg &times; ${s.reps}</span>
+    </button>`).join('');
+  return `
+    <div class="warmup-box ${allDone ? 'all-done' : ''}">
+      <button class="warmup-head" data-warm="toggle" aria-expanded="${open}">
+        <span>${allDone ? '&#10003;' : '&#128293;'} ${t('WarmupTitle')}</span>
+        <span class="warmup-count">${doneCount}/${plan.length} ${open ? '&#9650;' : '&#9660;'}</span>
+      </button>
+      ${open ? `<div class="warmup-rows">${rows}</div><div class="warmup-note">${t('WarmupNote')}</div>` : ''}
+    </div>`;
+}
+
+function refreshWarmupBox() {
+  const box = document.getElementById('warmup-box');
+  const ex = exercises[currentIndex];
+  if (!box || !ex) return;
+  box.innerHTML = buildWarmupBox(ex, ex.setDetails[0]?.weight || 0);
+}
+
+function onWarmupClick(e) {
+  const btn = e.target.closest('[data-warm]');
+  const ex = exercises[currentIndex];
+  if (!btn || !ex) return;
+  const key = exKey(ex);
+  if (btn.dataset.warm === 'toggle') {
+    const isOpen = btn.getAttribute('aria-expanded') === 'true';
+    warmOpen[key] = !isOpen;
+  } else {
+    const i = Number(btn.dataset.warm);
+    const done = Array.isArray(warmDone[key]) ? [...warmDone[key]] : [];
+    done[i] = !done[i];
+    warmDone[key] = done;
+    const plan = warmupPlan(ex.setDetails[0]?.weight || 0);
+    if (plan.length && plan.every((_, j) => done[j])) warmOpen[key] = false; // fold once finished
+    haptic('tap');
+    saveProgress();
+  }
+  refreshWarmupBox();
+}
+
 function showPlateCalcModal() {
   const ex = exercises[currentIndex];
   const initialTarget = Number(ex?.setDetails?.[currentSet]?.weight) || 0;
@@ -2180,8 +2277,8 @@ function showFormTipsModal(exerciseName, content, loading = false) {
             <div style="font-size:13px;">${escapeHtml(content.commonError)}</div>
           </div>` : ''}
         ${content.breathing ? `
-          <div style="background:#e3f2fd;border-left:3px solid #1976d2;padding:8px 12px;border-radius:6px;">
-            <div style="font-weight:700;font-size:12px;color:#1976d2;margin-bottom:2px;">🫁 ${t('Breathing') || 'Respiración'}</div>
+          <div style="background:var(--info-faint);border-left:3px solid var(--info);padding:8px 12px;border-radius:6px;">
+            <div style="font-weight:700;font-size:12px;color:var(--info);margin-bottom:2px;">🫁 ${t('Breathing') || 'Respiración'}</div>
             <div style="font-size:13px;">${escapeHtml(content.breathing)}</div>
           </div>` : ''}
       `;

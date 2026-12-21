@@ -93,6 +93,19 @@ export function render() {
 
         <div class="divider"></div>
 
+        <!-- Warm-up sets -->
+        <div class="account-section">
+          <label class="warmup-setting">
+            <input type="checkbox" id="warmup-setting" ${localStorage.getItem('fc_warmups') !== 'off' ? 'checked' : ''}>
+            <span>
+              <span style="font-size:15px;font-weight:bold;display:block;">${t('WarmupSetting')}</span>
+              <span style="font-size:13px;color:var(--text-light);">${t('WarmupSettingDesc')}</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+
         <!-- 2FA -->
         <div class="account-section" id="account-2fa">
           <div class="account-section-title">${t('TwoFactorAuth')}</div>
@@ -215,6 +228,10 @@ export async function mount() {
     // Update active state
     document.querySelectorAll('.theme-toggle-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+  });
+
+  document.getElementById('warmup-setting')?.addEventListener('change', (e) => {
+    localStorage.setItem('fc_warmups', e.target.checked ? 'on' : 'off');
   });
 
   // Language change
