@@ -1479,7 +1479,10 @@ function closeRestOverlay({ replacing = false } = {}) {
     restOverlayEndsAt = 0; patchStoredRest(0); scheduleWatchPublish();
     // Skipped, or ended with the app on screen: drop the lock-screen push (a new rest
     // replaces it server-side, so no cancel when one is about to be scheduled).
-    if (!replacing) cancelRestPush();
+    // Only when actually visible: with the phone locked iOS may keep this page running
+    // (the Bluetooth keepalive audio), so the countdown "ends" in the dark with the beep
+    // muted — the push is then the only alert the user gets and must not be cancelled.
+    if (!replacing && document.visibilityState === 'visible') cancelRestPush();
   }
   document.getElementById('rest-overlay')?.remove();
   // The set starts now — give the user the full idle window before the privacy guard
