@@ -5,14 +5,16 @@ namespace FitCycle.Api;
 /// <summary>
 /// Runs the backups on a clock instead of only at startup (Railway can go weeks without a
 /// restart, so the old "backup on boot" left long gaps). Every hour: make today's local
-/// copy if missing, and email an off-site copy when the last one is 24 h old.
-/// Disable with Backup__Enabled=false.
+/// copy if missing, and email an off-site copy when the last one is Backup:OffsiteEveryDays old
+/// (default 7 = weekly). Disable with Backup__Enabled=false.
 /// </summary>
 public class BackupScheduler : BackgroundService
 {
     private static readonly TimeSpan InitialDelay = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
-    private static readonly TimeSpan OffsiteEvery = TimeSpan.FromHours(24);
+
+    /// <summary>Days between emailed off-site copies (Backup:OffsiteEveryDays, default 7, min 1).</summary>
+    public static int OffsiteEveryDays(IConfiguration config) => Math.Max(1, config.GetValue("Backup:OffsiteEveryDays", 7));
 
     private readonly IServiceScopeFactory _scopes;
     private readonly IConfiguration _config;
@@ -37,7 +39,7 @@ public class BackupScheduler : BackgroundService
                 using var scope = _scopes.CreateScope();
                 var backups = scope.ServiceProvider.GetRequiredService<DatabaseBackupService>();
                 backups.EnsureDailyLocalBackup();
-                if (backups.OffsiteDue(OffsiteEvery))
+                if (backups.OffsiteDue(TimeSpan.FromDays(OffsiteEveryDays(_config))))
                     await backups.SendOffsiteAsync();
             }
             catch (Exception ex)

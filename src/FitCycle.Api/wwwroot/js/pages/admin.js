@@ -265,7 +265,7 @@ async function loadBackups() {
   }
 }
 
-// ── Off-site backups (emailed daily by the server) ──
+// ── Off-site backups (emailed by the server every s.intervalDays) ──
 
 function fmtDate(d) {
   return d ? new Date(d).toLocaleString() : '—';
@@ -282,6 +282,12 @@ async function loadOffsiteStatus() {
     } else {
       lines.push(t('OffsiteRecipient', escapeHtml(s.recipient || '—')));
       lines.push(t('OffsiteLast', fmtDate(s.lastSuccessAt)));
+      if (s.intervalDays) {
+        lines.push(t('OffsiteEvery', s.intervalDays));
+        // The scheduler checks hourly, so the real send lands within the hour after this.
+        const next = s.lastSuccessAt ? new Date(new Date(s.lastSuccessAt).getTime() + s.intervalDays * 86400000) : null;
+        lines.push(t('OffsiteNext', next && next > new Date() ? fmtDate(next) : t('OffsiteSoon')));
+      }
       if (s.lastError) {
         lines.push(t('OffsiteLastAttempt', fmtDate(s.lastAttemptAt)));
         lines.push(`<span style="color:#dc3545;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(s.lastError)}</span>`);

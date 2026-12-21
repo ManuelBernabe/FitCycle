@@ -229,8 +229,8 @@ public static class AdminEndpoints
         .WithName("DownloadBackup")
         .RequireAuthorization("SuperuserOnly");
 
-        // Off-site backups (emailed daily by BackupScheduler): status + send now.
-        app.MapGet("/admin/backup/offsite", async (DatabaseBackupService backups, IEmailService email) =>
+        // Off-site backups (emailed every Backup:OffsiteEveryDays by BackupScheduler): status + send now.
+        app.MapGet("/admin/backup/offsite", async (DatabaseBackupService backups, IEmailService email, IConfiguration config) =>
         {
             var s = backups.ReadStatus();
             return Results.Ok(new
@@ -242,6 +242,7 @@ public static class AdminEndpoints
                 lastError = s.LastError,
                 lastSizeBytes = s.LastSizeBytes,
                 attached = s.Attached,
+                intervalDays = BackupScheduler.OffsiteEveryDays(config),
             });
         })
         .WithName("OffsiteBackupStatus")
