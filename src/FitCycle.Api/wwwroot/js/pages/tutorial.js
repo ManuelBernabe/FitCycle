@@ -277,6 +277,7 @@ export function render() {
           </div>
           ${tip(t('TutStatsTip2'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutStatsTip3'), 'var(--success-faint)', 'var(--success-text)')}
+          ${tip(t('TutStatsTip4'))}
         `)}
 
         <!-- 9. Medidas corporales -->

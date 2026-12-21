@@ -3,6 +3,7 @@
 import { t, dayName, exerciseName as exTranslate, muscleGroup as mgTranslate } from '../l10n.js';
 import { api } from '../api.js';
 import { escapeHtml, calculateStreak, skeleton } from '../utils.js';
+import { mountHeatmap } from './heatmap.js';
 
 // Accent color per muscle group (Spanish DB names) so each history day reads
 // at a glance; chips/borders derive translucent shades from these.
@@ -222,6 +223,8 @@ export async function mount() {
 
     // Weekly sets per muscle group (filled by renderMgVolume after insertion)
     html += `<div id="mg-volume" class="card mb-8"></div>`;
+    // Annual heatmap (own request for a full year of dates; filled after insertion)
+    html += `<div id="heatmap" class="card mb-8"></div>`;
 
     // Recent workout history — FIRST, before any chart: each day shows the
     // muscle groups trained (colored chips), exercise count, duration, volume.
@@ -354,6 +357,7 @@ export async function mount() {
 
     container.innerHTML = html;
     renderMgVolume();
+    mountHeatmap(document.getElementById('heatmap'));
     document.getElementById('mg-volume')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-week]');
       if (!btn || btn.disabled) return;

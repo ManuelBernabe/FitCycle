@@ -179,21 +179,26 @@ public static class WorkoutEndpoints
             var rangeFrom = from ?? DateTime.UtcNow.AddMonths(-3);
             var rangeTo = to ?? DateTime.UtcNow.AddDays(1);
 
+            // Load then project in memory: a per-session Distinct() subquery needs SQL APPLY,
+            // which SQLite can't translate (this endpoint used to fail with a 500).
             var sessions = db.WorkoutSessions
                 .Where(w => w.UserId == userId && w.CompletedAt >= rangeFrom && w.CompletedAt <= rangeTo)
-                .Include(s => s.ExerciseLogs)
                 .OrderBy(s => s.CompletedAt)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.CompletedAt,
+                    s.Day,
+                    Groups = s.ExerciseLogs.Select(l => l.MuscleGroupName).ToList(),
+                })
+                .AsEnumerable()
                 .Select(s => new
                 {
                     id = s.Id,
                     date = s.CompletedAt,
                     day = (int)s.Day,
-                    exerciseCount = s.ExerciseLogs.Count,
-                    muscleGroups = s.ExerciseLogs
-                        .Select(l => l.MuscleGroupName)
-                        .Where(m => !string.IsNullOrEmpty(m))
-                        .Distinct()
-                        .ToList()
+                    exerciseCount = s.Groups.Count,
+                    muscleGroups = s.Groups.Where(m => !string.IsNullOrEmpty(m)).Distinct().ToList(),
                 })
                 .ToList();
 
