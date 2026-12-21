@@ -39,3 +39,6 @@ Thumbs.db
 
 ## Claude Code
 .claude/
+
+## Progress photos stored locally in dev (private user images)
+progress-photos/

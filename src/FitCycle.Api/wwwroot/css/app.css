@@ -1956,6 +1956,54 @@ body {
 .warmup-setting { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
 .warmup-setting input { width: 22px; height: 22px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 
+/* ===== Progress photos (measurements) ===== */
+.pp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pp-head .card-title { margin: 0; }
+.pp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.pp-private { font-size: 12px; color: var(--text-muted); margin: 6px 0 10px; }
+.pp-empty { font-size: 13px; color: var(--text-light); padding: 4px 0 6px; line-height: 1.5; }
+.pp-day { margin-top: 10px; }
+.pp-day-label { font-size: 13px; font-weight: 700; color: var(--text-light); margin-bottom: 6px; }
+.pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pp-thumb {
+  position: relative; padding: 0; border: 1px solid var(--border-light); border-radius: 10px;
+  overflow: hidden; background: var(--surface-2); aspect-ratio: 3 / 4; cursor: pointer;
+}
+.pp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .25s; }
+.pp-thumb img.loaded, .pp-cmp-img img.loaded, .pp-viewer img.loaded { opacity: 1; }
+.pp-pose {
+  position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 700; color: #fff;
+  background: rgba(0,0,0,0.55); border-radius: 6px; padding: 1px 6px;
+}
+.pp-pose-switch { display: flex; gap: 4px; background: var(--surface-2); border-radius: 8px; padding: 3px; }
+.pp-pose-btn {
+  flex: 1; border: none; background: none; color: var(--text-light); border-radius: 6px;
+  padding: 7px 4px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.pp-pose-btn.active { background: var(--card-bg); color: var(--primary); box-shadow: var(--shadow-sm); }
+.pp-compare { margin: 4px 0 12px; padding: 10px; border-radius: 10px; background: var(--primary-faint); }
+.pp-cmp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.pp-cmp-col { min-width: 0; }
+.pp-cmp-label { font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .04em; }
+.pp-cmp-select { width: 100%; margin: 4px 0 6px; font: inherit; font-size: 13px; padding: 5px; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); }
+.pp-cmp-img {
+  aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--surface-2);
+  display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-muted); text-align: center; padding: 0;
+}
+.pp-cmp-img img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.pp-preview { display: block; width: 100%; max-height: 40vh; object-fit: contain; border-radius: 10px; background: var(--surface-2); margin-bottom: 10px; }
+.pp-viewer {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.94);
+  display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px);
+}
+.pp-viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; color: #fff; font-size: 14px; font-weight: 600; }
+.pp-viewer-bar > span:last-child { display: flex; gap: 8px; }
+.pp-viewer-btn { background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.pp-viewer-btn.danger { background: rgba(220,53,69,0.85); }
+.pp-viewer img { flex: 1; min-height: 0; width: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Photos are opaque: no light backdrop needed in dark mode */
+html.dark .page .pp-thumb img, html.dark .page .pp-cmp-img img { background: none; }
+
 /* ===== Weekly sets per muscle group (stats) ===== */
 .mgv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .mgv-head .card-title { margin: 0; }

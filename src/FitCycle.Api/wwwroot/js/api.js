@@ -163,6 +163,23 @@ async function requestForm(path, formData, isRetry = false) {
   return JSON.parse(text);
 }
 
+/** Authenticated GET returning a Blob (private images), with the usual token refresh. */
+async function getBlob(path, isRetry = false) {
+  const headers = {};
+  const token = auth.getAccessToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${BASE}${path}`, { headers });
+  if (res.status === 401 && !isRetry) {
+    const outcome = await refreshSession(token);
+    if (outcome === 'ok') return getBlob(path, true);
+    if (outcome === 'network') throw new TypeError('Failed to fetch');
+    sessionExpired();
+    throw new Error('Unauthorized');
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.blob();
+}
+
 async function downloadBlob(path, filename) {
   const headers = {};
   const token = auth.getAccessToken();
@@ -236,6 +253,7 @@ const api = {
   del(path)         { return request('DELETE', path); },
   postForm(path, formData) { return requestForm(path, formData); },
   downloadBlob(path, filename) { return downloadBlob(path, filename); },
+  getBlob(path) { return getBlob(path); },
   invalidateCache(pathSubstring) { return invalidateCache(pathSubstring); },
 };
 

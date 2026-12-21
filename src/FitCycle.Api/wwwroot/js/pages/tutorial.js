@@ -304,6 +304,7 @@ export function render() {
           </div>
           ${tip(t('TutMeasurementsTip'))}
           ${tip(t('TutMeasurementsTip2'), 'var(--info-faint)', 'var(--info)')}
+          ${tip(t('TutMeasurementsTip3'))}
         `)}
 
         <!-- 10. Cuenta -->

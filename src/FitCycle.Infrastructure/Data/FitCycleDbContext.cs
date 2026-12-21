@@ -21,6 +21,7 @@ public class FitCycleDbContext : DbContext
     public DbSet<UserExerciseNoteEntity> UserExerciseNotes => Set<UserExerciseNoteEntity>();
     public DbSet<WatchTokenEntity> WatchTokens => Set<WatchTokenEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
+    public DbSet<ProgressPhotoEntity> ProgressPhotos => Set<ProgressPhotoEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -136,6 +137,14 @@ public class FitCycleDbContext : DbContext
             e.HasIndex(r => r.TokenHash).IsUnique();
             e.HasIndex(r => r.UserId);
             e.Property(r => r.TokenHash).IsRequired().HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<ProgressPhotoEntity>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.HasIndex(p => new { p.UserId, p.TakenAt });
+            e.Property(p => p.Pose).IsRequired().HasMaxLength(10);
+            e.Property(p => p.FileKey).IsRequired().HasMaxLength(32);
         });
 
         // RoutineTemplate

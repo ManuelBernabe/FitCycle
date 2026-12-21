@@ -4,6 +4,7 @@ import { t } from '../l10n.js';
 import { api } from '../api.js';
 import { offline } from '../offline.js';
 import { showAlert, showConfirm, escapeHtml, skeleton } from '../utils.js';
+import { mountProgressPhotos, destroyProgressPhotos } from './progress-photos.js';
 
 const FIELDS = [
   { key: 'weight', label: 'MeasWeight', step: '0.1', unit: 'kg' },
@@ -32,6 +33,7 @@ export function render() {
         <div id="meas-content">
           ${skeleton('card')}${skeleton('list')}
         </div>
+        <div id="progress-photos"></div>
       </div>
     </div>
   `;
@@ -40,6 +42,8 @@ export function render() {
 export async function mount() {
   const container = document.getElementById('meas-content');
   if (!container) return;
+  const photosEl = document.getElementById('progress-photos');
+  if (photosEl) mountProgressPhotos(photosEl); // independent: re-rendering measurements never wipes it
 
   try {
     const measurements = await api.get('/measurements');
@@ -337,4 +341,6 @@ function renderContent(container, measurements) {
   });
 }
 
-export function destroy() {}
+export function destroy() {
+  destroyProgressPhotos();
+}

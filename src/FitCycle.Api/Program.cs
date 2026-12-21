@@ -79,6 +79,12 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Backups: daily local copy + daily off-site copy by email (see BackupScheduler)
 builder.Services.AddScoped<DatabaseBackupService>();
+// Progress photos: private folder on the data volume (NOT the public /uploads).
+// ProgressPhotos:Root overrides it (tests use a temp dir).
+var progressPhotosRoot = builder.Configuration["ProgressPhotos:Root"] is { Length: > 0 } photosCfg
+    ? photosCfg
+    : Path.Combine(!string.IsNullOrEmpty(dataDir) ? dataDir : builder.Environment.ContentRootPath, "progress-photos");
+builder.Services.AddSingleton(new ProgressPhotoStore(progressPhotosRoot));
 builder.Services.AddHostedService<FitCycle.Api.BackupScheduler>();
 
 // AI providers (Groq primary, OpenRouter fallback, Gemini as last resort)

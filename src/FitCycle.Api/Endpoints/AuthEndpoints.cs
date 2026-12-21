@@ -216,7 +216,7 @@ public static class AuthEndpoints
         .WithName("UpdateUser")
         .RequireAuthorization("SuperUserMasterOnly");
 
-        app.MapDelete("/users/{id}", async (int id, ClaimsPrincipal user, IAuthService auth) =>
+        app.MapDelete("/users/{id}", async (int id, ClaimsPrincipal user, IAuthService auth, FitCycleDbContext db, ProgressPhotoStore photos) =>
         {
             var currentUserIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (currentUserIdClaim is null || !int.TryParse(currentUserIdClaim, out var currentUserId))
@@ -225,7 +225,12 @@ public static class AuthEndpoints
             try
             {
                 var deleted = await auth.DeleteUserAsync(id, currentUserId);
-                return deleted ? Results.Ok(new { message = "Usuario eliminado." }) : Results.NotFound();
+                if (!deleted) return Results.NotFound();
+                // Progress photos are private body pictures: remove rows and files with the user.
+                db.ProgressPhotos.RemoveRange(db.ProgressPhotos.Where(p => p.UserId == id));
+                await db.SaveChangesAsync();
+                photos.DeleteAllForUser(id);
+                return Results.Ok(new { message = "Usuario eliminado." });
             }
             catch (ArgumentException ex)
             {
