@@ -4,7 +4,7 @@ import { t, availableLanguages, languageDisplayName, currentLanguage, setLanguag
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { offline } from '../offline.js';
-import { showPrompt } from '../utils.js';
+import { showPrompt, brandMark } from '../utils.js';
 
 let registeredEmail = null;
 let tempToken2FA = null;
@@ -24,7 +24,7 @@ export function render() {
         <div class="login-lang">
           <select id="login-lang-select">${langOptions}</select>
         </div>
-        <div class="login-logo">FC</div>
+        <div class="login-logo">${brandMark()}</div>
         <div class="login-app-name">${t('AppName')}</div>
         <div class="login-card" style="text-align:center;">
           <div style="font-size:36px;margin-bottom:8px;">&#128272;</div>
@@ -49,7 +49,7 @@ export function render() {
         <div class="login-lang">
           <select id="login-lang-select">${langOptions}</select>
         </div>
-        <div class="login-logo">FC</div>
+        <div class="login-logo">${brandMark()}</div>
         <div class="login-app-name">${t('AppName')}</div>
         <div class="login-card" style="text-align:center;">
           <div style="font-size:48px;margin-bottom:12px;">&#9993;</div>
@@ -68,7 +68,7 @@ export function render() {
       <div class="login-lang">
         <select id="login-lang-select">${langOptions}</select>
       </div>
-      <div class="login-logo">FC</div>
+      <div class="login-logo">${brandMark()}</div>
       <div class="login-app-name">${t('AppName')}</div>
       <div class="login-card">
         <h2 class="login-section-title">${isRegister ? t('CreateAccount') : t('SignIn')}</h2>

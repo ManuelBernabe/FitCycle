@@ -1,17 +1,21 @@
 /* ===== FitCycle PWA — Mobile-first CSS ===== */
 
 :root {
-  --primary: #512BD4;
-  --primary-dark: #3f1fa8;
-  --primary-light: #DFD8F7;
-  --primary-faint: #f3f0fc;
+  /* Brand "Pulso": deep teal + lime accent (v1.8.0) */
+  --primary: #0F766E;
+  --primary-dark: #0B5A54;
+  --primary-light: #CCEBE6;
+  --primary-faint: #EDF7F5;
+  --on-primary: #ffffff;
+  --lime: #C8F169;
+  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --danger: #dc3545;
   --success: #28a745;
   --warning: #ff8c00;
   --text: #333;
   --text-light: #666;
   --text-muted: #999;
-  --bg: #f5f5f5;
+  --bg: #F4F7F6;
   --card-bg: #fff;
   --border: #e0e0e0;
   --border-light: #f0f0f0;
@@ -83,7 +87,7 @@ body {
   z-index: 50;
   gap: 8px;
   padding-top: env(safe-area-inset-top, 0);
-  box-shadow: 0 2px 8px rgba(81,43,212,0.3);
+  box-shadow: 0 2px 8px rgba(15,118,110,0.3);
 }
 
 .header-logo {
@@ -162,7 +166,7 @@ body {
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: var(--primary, #512BD4);
+  background: var(--primary, #0F766E);
   color: #fff;
   font-size: 16px;
   font-weight: 700;
@@ -196,7 +200,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.zoom-fab-ctrl:active { background: var(--primary-light, #DFD8F7); }
+.zoom-fab-ctrl:active { background: var(--primary-light, #CCEBE6); }
 .zoom-fab-label {
   font-size: 13px;
   font-weight: 600;
@@ -408,16 +412,16 @@ body {
 .btn-primary {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(81,43,212,0.25);
+  box-shadow: 0 2px 8px rgba(15,118,110,0.25);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 4px 12px rgba(81,43,212,0.35);
+  box-shadow: 0 4px 12px rgba(15,118,110,0.35);
   transform: translateY(-1px);
 }
 
 .btn-primary:active {
-  box-shadow: 0 1px 4px rgba(81,43,212,0.2);
+  box-shadow: 0 1px 4px rgba(15,118,110,0.2);
 }
 
 .btn-danger {
@@ -452,7 +456,7 @@ body {
 .btn-outline:hover {
   background: var(--primary-faint);
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(81,43,212,0.1);
+  box-shadow: 0 2px 8px rgba(15,118,110,0.1);
 }
 
 .btn-outline-danger {
@@ -529,7 +533,7 @@ body {
 
 .form-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(81,43,212,0.12);
+  box-shadow: 0 0 0 3px rgba(15,118,110,0.12);
 }
 
 .form-input::placeholder {
@@ -1054,7 +1058,7 @@ body {
   justify-content: center;
   min-height: 100vh;
   padding: 24px;
-  background: linear-gradient(160deg, #6c3ce6 0%, var(--primary) 40%, var(--primary-dark) 100%);
+  background: linear-gradient(160deg, #14907F 0%, var(--primary) 40%, var(--primary-dark) 100%);
   color: #fff;
 }
 
@@ -1197,7 +1201,7 @@ body {
 .summary-hero {
   text-align: center;
   padding: 32px 16px;
-  background: linear-gradient(160deg, #6c3ce6 0%, var(--primary) 40%, var(--primary-dark) 100%);
+  background: linear-gradient(160deg, #14907F 0%, var(--primary) 40%, var(--primary-dark) 100%);
   color: #fff;
   border-radius: 0 0 24px 24px;
 }
@@ -1415,7 +1419,7 @@ body {
   font-size: 80px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 40px rgba(81,43,212,0.5);
+  text-shadow: 0 0 40px rgba(15,118,110,0.5);
 }
 
 /* ===== Inline Picker (sets/reps) ===== */
@@ -1738,7 +1742,7 @@ body {
 
 /* ===== Home Page ===== */
 .home-hero {
-  background: linear-gradient(160deg, #6c3ce6 0%, var(--primary) 40%, var(--primary-dark) 100%);
+  background: linear-gradient(160deg, #14907F 0%, var(--primary) 40%, var(--primary-dark) 100%);
   color: #fff;
   text-align: center;
   padding: 36px 24px 44px;
@@ -1960,8 +1964,8 @@ body {
 .restpush-status.ok { color: var(--success-text); }
 
 /* ===== Annual heatmap (stats) ===== */
-:root { --hm-cell: 13px; --hm-gap: 3px; --hm-1: rgba(81,43,212,0.28); --hm-2: rgba(81,43,212,0.6); --hm-3: #512BD4; }
-html.dark { --hm-1: rgba(124,92,231,0.35); --hm-2: rgba(124,92,231,0.68); --hm-3: #9b82ff; }
+:root { --hm-cell: 13px; --hm-gap: 3px; --hm-1: rgba(15,118,110,0.28); --hm-2: rgba(15,118,110,0.6); --hm-3: #0F766E; }
+html.dark { --hm-1: rgba(45,212,191,0.3); --hm-2: rgba(45,212,191,0.6); --hm-3: #2DD4BF; }
 .hm-summary { font-size: 13px; color: var(--text-light); margin-bottom: 10px; }
 .hm-wrap { display: flex; gap: 4px; }
 .hm-days { display: grid; grid-template-rows: 14px repeat(7, var(--hm-cell)); row-gap: var(--hm-gap); font-size: 10px; color: var(--text-muted); line-height: var(--hm-cell); flex-shrink: 0; width: 12px; }
@@ -2095,7 +2099,7 @@ html.dark .page .pp-thumb img, html.dark .page .pp-cmp-img img { background: non
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.rir-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.rir-chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 
 /* ===== PR Banner ===== */
 .pr-banner {
@@ -2208,21 +2212,22 @@ html.dark .page .pp-thumb img, html.dark .page .pp-cmp-img img { background: non
 /* JS adds .dark class to <html> based on user preference or system setting */
 html.dark {
   color-scheme: dark; /* native inputs, selects and scrollbars follow the theme */
-  --primary: #7c5ce7;
-  --primary-dark: #6c4fd6;
-  --primary-light: #2d2350;
-  --primary-faint: #1a1530;
+  --primary: #2DD4BF;
+  --primary-dark: #14B8A6;
+  --primary-light: #134E48;
+  --primary-faint: #0F2623;
+  --on-primary: #06201C;
   --danger: #ff6b6b;
   --success: #51cf66;
   --warning: #ffa94d;
   --text: #e0e0e0;
   --text-light: #aaa;
   --text-muted: #777;
-  --bg: #121212;
-  --card-bg: #1e1e1e;
-  --border: #333;
-  --border-light: #2a2a2a;
-  --surface-2: #2a2a2a;
+  --bg: #0B1514;
+  --card-bg: #13211F;
+  --border: #2A3D39;
+  --border-light: #1C2E2B;
+  --surface-2: #1C2E2B;
   --accent: #ffa94d;
   --info: #74a9f0;
   --success-text: #69db7c;
@@ -2258,7 +2263,7 @@ html.dark .picker-select { background: #2a2a2a; color: var(--text); border-color
 html.dark .toast { background: #333; color: #fff; }
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), html.dark select, html.dark textarea { color: var(--text); }
 /* Exercise drawings are black line art on transparency: keep a light backdrop (opaque photos are unaffected) */
-html.dark .page img:not([src^="data:"]) { background: #ece8f8; }
+html.dark .page img:not([src^="data:"]) { background: #E3F1EE; }
 html.dark .cal-cell.cal-has-workout { background: linear-gradient(135deg, var(--primary-faint) 0%, var(--primary-light) 100%); }
 html.dark .video-btn.empty { background: var(--surface-2); color: var(--text-light); }
 html.dark .modal-content::before { background: #444; }
@@ -2313,7 +2318,7 @@ html.dark .login-error { background: rgba(255,107,107,0.1); border-color: rgba(2
 }
 .ai-tab.active {
   background: var(--card-bg, #fff);
-  color: var(--primary, #512BD4);
+  color: var(--primary, #0F766E);
   font-weight: 600;
   box-shadow: var(--shadow-sm);
 }
@@ -2350,7 +2355,7 @@ html.dark .login-error { background: rgba(255,107,107,0.1); border-color: rgba(2
 .ai-card-blue { border-left: 4px solid #3498db; }
 
 /* === Day Order Section (editday.js) === */
-.day-order-card { background: var(--primary-faint, #f3f0fc); }
+.day-order-card { background: var(--primary-faint, #EDF7F5); }
 .day-order-list { display: flex; flex-direction: column; gap: 4px; }
 .day-order-row {
   display: flex;
@@ -2379,7 +2384,7 @@ html.dark .login-error { background: rgba(255,107,107,0.1); border-color: rgba(2
   justify-content: center;
   padding: 0;
 }
-.btn-day-order:active { background: var(--primary-light, #DFD8F7); }
+.btn-day-order:active { background: var(--primary-light, #CCEBE6); }
 .btn-day-order.disabled, .btn-day-order:disabled {
   opacity: 0.3;
   cursor: not-allowed;
@@ -2387,7 +2392,7 @@ html.dark .login-error { background: rgba(255,107,107,0.1); border-color: rgba(2
 .day-order-index {
   font-weight: 700;
   font-size: 13px;
-  color: var(--primary, #512BD4);
+  color: var(--primary, #0F766E);
   min-width: 20px;
   text-align: center;
 }
@@ -2513,7 +2518,7 @@ select:focus-visible,
 textarea:focus-visible,
 a:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2px solid var(--primary, #512BD4);
+  outline: 2px solid var(--primary, #0F766E);
   outline-offset: 2px;
 }
 /* Remove default outline on non-keyboard focus */
@@ -2525,8 +2530,8 @@ button:focus:not(:focus-visible),
 /* ===== 1RM indicator ===== */
 .one-rm-badge {
   display: inline-block;
-  background: var(--primary-faint, #f3f0fc);
-  color: var(--primary, #512BD4);
+  background: var(--primary-faint, #EDF7F5);
+  color: var(--primary, #0F766E);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
@@ -2559,7 +2564,7 @@ button:focus:not(:focus-visible),
   font-size: 13px;
   color: var(--text-light, #666);
 }
-.cal-stats strong { color: var(--primary, #512BD4); font-size: 15px; }
+.cal-stats strong { color: var(--primary, #0F766E); font-size: 15px; }
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -2589,11 +2594,11 @@ button:focus:not(:focus-visible),
 }
 .cal-cell.cal-empty { background: transparent; }
 .cal-cell.cal-has-workout {
-  background: linear-gradient(135deg, #f3f0fc 0%, #e8e3fb 100%);
-  border: 1px solid var(--primary-light, #DFD8F7);
+  background: linear-gradient(135deg, #EDF7F5 0%, #DCF0EB 100%);
+  border: 1px solid var(--primary-light, #CCEBE6);
 }
 .cal-cell.cal-today {
-  outline: 2px solid var(--primary, #512BD4);
+  outline: 2px solid var(--primary, #0F766E);
   outline-offset: -2px;
 }
 .cal-day-num {
@@ -2604,7 +2609,7 @@ button:focus:not(:focus-visible),
 .cal-dot {
   width: 6px;
   height: 6px;
-  background: var(--primary, #512BD4);
+  background: var(--primary, #0F766E);
   border-radius: 50%;
   margin: 2px 0;
 }
@@ -2617,7 +2622,7 @@ button:focus:not(:focus-visible),
 }
 .cal-mg {
   font-size: 8px;
-  background: var(--primary, #512BD4);
+  background: var(--primary, #0F766E);
   color: #fff;
   padding: 1px 3px;
   border-radius: 3px;
@@ -2635,7 +2640,7 @@ button:focus:not(:focus-visible),
 .cal-legend-item { display: flex; align-items: center; gap: 4px; }
 .cal-today-marker {
   width: 10px; height: 10px;
-  border: 2px solid var(--primary, #512BD4);
+  border: 2px solid var(--primary, #0F766E);
   border-radius: 3px;
   display: inline-block;
 }
@@ -2675,7 +2680,7 @@ button:focus:not(:focus-visible),
 }
 .achievement-progress-bar {
   height: 100%;
-  background: var(--primary, #512BD4);
+  background: var(--primary, #0F766E);
   transition: width 0.5s ease;
 }
 .achievement-card.unlocked .achievement-progress-bar {
@@ -2730,3 +2735,33 @@ button:focus:not(:focus-visible),
   50% { box-shadow: 0 2px 12px rgba(40,167,69,0.6); }
 }
 
+/* ===== Brand "Pulso" (v1.8.0) ===== */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url(/fonts/space-grotesk-latin.woff2) format('woff2');
+}
+/* Headings and the numbers people read at a glance use the display face. */
+h1, h2, h3, .page-title, .card-title, .header-title, .home-app-name, .today-title, .goals-title,
+.stat-value, .home-stat-value, .summary-hero h1, .summary-hero h2, #rest-count, .timer-display, #timer-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.stat-value, .home-stat-value, #rest-count { font-variant-numeric: tabular-nums; }
+.brand-mark { display: block; }
+.header-logo .brand-mark { width: 24px; height: 24px; }
+.home-logo .brand-mark { width: 42px; height: 42px; }
+.login-logo .brand-mark { width: 56px; height: 56px; }
+/* Dark mode: the bright teal is for accents and text; filled controls get dark text,
+   and the big brand surfaces become deep teal instead of a bright fill. */
+html.dark .btn-primary, html.dark .avatar-lg, html.dark .set-dot.current, html.dark .floating-back-btn, html.dark .zoom-fab-btn, html.dark .cal-mg,
+html.dark .exercise-list-item.current .exercise-list-num, html.dark .checkbox input:checked + .checkmark,
+html.dark [style*="background:var(--primary)"], html.dark [style*="background: var(--primary)"],
+html.dark [style*="background:var(--primary);"], html.dark [style*="background-color:var(--primary)"] {
+  color: var(--on-primary) !important;
+}
+html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summary-hero {
+  background: linear-gradient(160deg, #165E56 0%, #0F3B36 55%, #0B2421 100%);
+}

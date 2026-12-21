@@ -2,7 +2,7 @@
 
 import { t, dayName, muscleGroup, exerciseName as exTranslate } from '../l10n.js';
 import { getResumableWorkout, discardResumableWorkout } from './workout.js';
-import { showConfirm, escapeHtml, skeleton } from '../utils.js';
+import { showConfirm, escapeHtml, skeleton, brandMark } from '../utils.js';
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { calculateStreak, envTag, checkStreakMilestone } from '../utils.js';
@@ -25,7 +25,7 @@ export function render() {
   return `
     <div class="page no-tabs home-page">
       <div class="home-hero">
-        <div class="home-logo">FC</div>
+        <div class="home-logo">${brandMark()}</div>
         <div class="home-app-name">FitCycle${envTag()} <span class="home-version">v${APP_VERSION}</span></div>
         <div class="home-greeting">${t('Welcome', username)}</div>
       </div>

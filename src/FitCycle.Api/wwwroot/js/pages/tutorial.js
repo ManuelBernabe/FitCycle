@@ -2,6 +2,7 @@
 
 import { t } from '../l10n.js';
 import { auth } from '../auth.js';
+import { brandMark } from '../utils.js';
 
 export function render() {
   const isAdmin = auth.isAdmin();
@@ -39,7 +40,7 @@ export function render() {
         <!-- 1. Bienvenida -->
         ${section('1', '💪', t('TutWelcomeTitle'), t('TutWelcomeDesc'), `
           <div style="background:var(--primary);border-radius:12px;padding:20px;text-align:center;color:#fff;">
-            <div style="font-size:32px;font-weight:bold;letter-spacing:2px;">FC</div>
+            <div style="width:56px;height:56px;margin:0 auto;">${brandMark()}</div>
             <div style="font-size:16px;margin-top:4px;">FitCycle</div>
             <div style="margin-top:12px;font-size:13px;opacity:0.8;">${t('TutWelcomeMockup')}</div>
           </div>
@@ -266,10 +267,10 @@ export function render() {
           <div style="margin-top:8px;background:var(--card-bg);border-radius:10px;padding:12px;border:1px solid var(--border-light);">
             <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${t('TutWeightProgression')}</div>
             <svg viewBox="0 0 200 60" style="width:100%;height:60px;">
-              <polyline points="10,50 50,40 90,35 130,28 170,20" fill="none" stroke="#512BD4" stroke-width="2"/>
-              <circle cx="10" cy="50" r="3" fill="#512BD4"/><circle cx="50" cy="40" r="3" fill="#512BD4"/>
-              <circle cx="90" cy="35" r="3" fill="#512BD4"/><circle cx="130" cy="28" r="3" fill="#512BD4"/>
-              <circle cx="170" cy="20" r="3" fill="#512BD4"/>
+              <polyline points="10,50 50,40 90,35 130,28 170,20" fill="none" stroke="#14A394" stroke-width="2"/>
+              <circle cx="10" cy="50" r="3" fill="#14A394"/><circle cx="50" cy="40" r="3" fill="#14A394"/>
+              <circle cx="90" cy="35" r="3" fill="#14A394"/><circle cx="130" cy="28" r="3" fill="#14A394"/>
+              <circle cx="170" cy="20" r="3" fill="#14A394"/>
             </svg>
             <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
               <span>40kg</span><span>50kg</span><span>55kg</span><span>60kg</span><span>65kg</span>

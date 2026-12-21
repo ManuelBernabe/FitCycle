@@ -2,7 +2,7 @@
 
 import { t, init as l10nInit, currentLanguage, setLanguage, availableLanguages, languageDisplayName } from './l10n.js';
 import { auth } from './auth.js';
-import { applyTheme, applyFontSize, fontSizeUp, fontSizeDown, getFontSize, envTag } from './utils.js';
+import { applyTheme, applyFontSize, fontSizeUp, fontSizeDown, getFontSize, envTag, brandMark } from './utils.js';
 import { offline } from './offline.js';
 import { APP_VERSION } from './version.js';
 
@@ -126,7 +126,7 @@ function renderShell(route, routeName, params) {
 
     html += `
       <div class="header">
-        <div class="header-logo" id="header-logo" style="cursor:pointer;" role="button" tabindex="0" aria-label="Inicio">FC</div>
+        <div class="header-logo" id="header-logo" style="cursor:pointer;" role="button" tabindex="0" aria-label="Inicio">${brandMark()}</div>
         <div class="header-title">FitCycle${envTag()} <span class="header-version" id="header-version" role="button" tabindex="0" title="Versión de la app — toca para buscar actualización">v${APP_VERSION}</span></div>
         <select class="lang-picker" id="header-lang">${langOptions}</select>
         <div class="avatar" id="header-avatar" role="button" tabindex="0" aria-label="Cuenta">${initial}</div>

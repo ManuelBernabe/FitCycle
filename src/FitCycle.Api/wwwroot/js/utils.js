@@ -174,6 +174,11 @@ function createModalOverlay() {
  * Show an alert dialog (replaces native alert).
  * @returns {Promise<void>}
  */
+/** FitCycle "Pulso" mark: a cycle closing on a pulse line. Ring follows currentColor. */
+export function brandMark(cls = 'brand-mark', accent = '#C8F169') {
+  return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="118 20" transform="rotate(-60 32 32)"/><path d="M17 33h7l4-9 6 17 4-8h9" fill="none" stroke="${accent}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 export function showAlert(msg) {
   return new Promise(resolve => {
     const overlay = createModalOverlay();
@@ -316,7 +321,7 @@ export function confetti(duration = 2500) {
   const container = document.createElement('div');
   container.className = 'confetti-container';
   container.setAttribute('aria-hidden', 'true');
-  const colors = ['#512BD4', '#28a745', '#e67e22', '#ffc107', '#dc3545', '#17a2b8'];
+  const colors = ['#0F766E', '#C8F169', '#2DD4BF', '#e67e22', '#ffc107', '#dc3545', '#17a2b8'];
   for (let i = 0; i < 40; i++) {
     const piece = document.createElement('div');
     piece.className = 'confetti-piece';

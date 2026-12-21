@@ -57,7 +57,7 @@ export function render() {
           <div style="display:flex;gap:8px;margin-bottom:8px;">
             <button id="create-backup-btn" class="btn btn-outline" style="flex:1;color:var(--success);border-color:var(--success);">${t('CreateBackup')}</button>
           </div>
-          <div id="offsite-box" style="background:var(--card-bg,#f6f4fd);border:1px solid rgba(81,43,212,0.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+          <div id="offsite-box" style="background:var(--card-bg,#EEF7F5);border:1px solid rgba(15,118,110,0.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
             <div style="font-weight:600;font-size:14px;margin-bottom:4px;">&#9729;&#65039; ${t('OffsiteBackups')}</div>
             <div id="offsite-status" style="font-size:13px;line-height:1.45;color:var(--text-secondary,#666);min-width:0;overflow-wrap:anywhere;">${t('Loading')}</div>
           </div>

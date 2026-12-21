@@ -16,7 +16,7 @@ const MG_COLORS = {
 };
 
 function mgColor(name) {
-  return MG_COLORS[(name || '').trim().toLowerCase()] || '#512BD4';
+  return MG_COLORS[(name || '').trim().toLowerCase()] || '#14A394';
 }
 
 function workoutMuscleGroups(exLogs) {
@@ -471,7 +471,7 @@ async function showWeightProgress(exerciseId, exerciseName) {
 
     const polyline = svgPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const circles = svgPoints.map(p =>
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#512BD4" />`
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#14A394" />`
     ).join('');
     const labels = svgPoints.filter((_, i) => i === 0 || i === svgPoints.length - 1 || points.length <= 5).map(p =>
       `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" fill="#333">${p.w}</text>`
@@ -487,7 +487,7 @@ async function showWeightProgress(exerciseId, exerciseName) {
         <div class="card-title mb-8">${t('WeightProgress')} — ${exerciseName}</div>
         <div style="overflow-x:auto;">
           <svg width="100%" viewBox="0 0 ${chartWidth} ${chartHeight}" style="max-width:${chartWidth}px;">
-            <polyline points="${polyline}" fill="none" stroke="#512BD4" stroke-width="2" />
+            <polyline points="${polyline}" fill="none" stroke="#14A394" stroke-width="2" />
             ${circles}
             ${labels}
             ${dateLabels}

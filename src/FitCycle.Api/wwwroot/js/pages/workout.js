@@ -1198,7 +1198,7 @@ function showWatchToast(msg) {
   el.id = 'watch-toast';
   el.textContent = msg;
   el.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top, 0px) + 12px);z-index:10002;'
-    + 'background:#1f1d2b;color:#fff;border:1px solid rgba(139,114,255,0.6);border-radius:12px;padding:10px 14px;'
+    + 'background:#1f1d2b;color:#fff;border:1px solid rgba(45,212,191,0.6);border-radius:12px;padding:10px 14px;'
     + 'font-size:14px;font-weight:600;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.3);';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 3500);
@@ -1596,13 +1596,13 @@ async function showExerciseHistoryModal() {
         v,
       }));
       const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const circles = pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#512BD4"/>`).join('');
+      const circles = pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#14A394"/>`).join('');
       const first = pts[0], last = pts[pts.length - 1];
       const trendUp = last.v > first.v;
       sparkline = `
-        <div style="margin-bottom:8px;padding:6px 4px;background:rgba(81,43,212,0.06);border-radius:10px;">
+        <div style="margin-bottom:8px;padding:6px 4px;background:rgba(20,163,148,0.06);border-radius:10px;">
           <svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;">
-            <polyline points="${poly}" fill="none" stroke="${trendUp ? '#28a745' : '#512BD4'}" stroke-width="2.5" stroke-linejoin="round"/>
+            <polyline points="${poly}" fill="none" stroke="${trendUp ? '#28a745' : '#14A394'}" stroke-width="2.5" stroke-linejoin="round"/>
             ${circles}
             <text x="${first.x.toFixed(1)}" y="${Math.max(first.y - 7, 9).toFixed(1)}" text-anchor="start" font-size="10" font-weight="700" fill="currentColor" opacity="0.8">${first.v}</text>
             <text x="${last.x.toFixed(1)}" y="${Math.max(last.y - 7, 9).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="currentColor" opacity="0.8">${last.v}</text>
@@ -1658,8 +1658,8 @@ function showRestOverlay(totalSeconds) {
       ? `${nxSet.reps} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">reps ×</span> ${w} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">kg</span>`
       : `${nxSet.reps} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">reps</span>`;
     nextCard = `
-      <div style="background:rgba(139,114,255,0.14);border:1px solid rgba(139,114,255,0.45);border-radius:14px;padding:10px 20px;text-align:center;max-width:300px;">
-        <div style="font-size:11px;color:#b3a3ff;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">${t('NextUp')} · ${t('SetN', currentSet + 1, nx.setDetails.length)}</div>
+      <div style="background:rgba(45,212,191,0.14);border:1px solid rgba(45,212,191,0.45);border-radius:14px;padding:10px 20px;text-align:center;max-width:300px;">
+        <div style="font-size:11px;color:#99F6E4;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">${t('NextUp')} · ${t('SetN', currentSet + 1, nx.setDetails.length)}</div>
         <div style="font-size:14px;font-weight:600;color:rgba(255,255,255,0.85);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(nxName)}</div>
         <div style="font-size:26px;font-weight:800;color:#fff;margin-top:2px;line-height:1.1;font-variant-numeric:tabular-nums;">${line}</div>
       </div>`;
@@ -1680,7 +1680,7 @@ function showRestOverlay(totalSeconds) {
       <div style="position:relative;width:240px;height:240px;">
         <svg width="240" height="240" viewBox="0 0 220 220" style="transform:rotate(-90deg);display:block;">
           <circle cx="110" cy="110" r="${RADIUS}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="13"/>
-          <circle id="rest-ring" cx="110" cy="110" r="${RADIUS}" fill="none" stroke="#8b72ff" stroke-width="13"
+          <circle id="rest-ring" cx="110" cy="110" r="${RADIUS}" fill="none" stroke="#2DD4BF" stroke-width="13"
             stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/>
         </svg>
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:none;">
@@ -1766,7 +1766,7 @@ function mountRestPushNudge(overlay, pushBody) {
     box.innerHTML = `<div style="${textStyle}">🔔 ${t(denied ? 'RestPushDenied' : 'RestPushInstall')}</div>${hide}`;
   } else {
     box.innerHTML = `
-      <button type="button" data-nudge-on style="background:#8b72ff;border:none;color:#fff;border-radius:12px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;">🔔 ${t('RestPushNudge')}</button>
+      <button type="button" data-nudge-on style="background:#2DD4BF;border:none;color:#06201C;border-radius:12px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;">🔔 ${t('RestPushNudge')}</button>
       <div>${hide}</div>`;
   }
   box.querySelector('[data-nudge-hide]')?.addEventListener('click', () => {

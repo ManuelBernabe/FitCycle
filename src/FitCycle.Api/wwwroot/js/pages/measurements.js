@@ -252,7 +252,7 @@ function renderContent(container, measurements) {
       });
 
       const polyline = svgPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const circles = svgPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#512BD4" />`).join('');
+      const circles = svgPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#14A394" />`).join('');
       const labels = svgPts.filter((_, i) => i === 0 || i === svgPts.length - 1 || points.length <= 6).map(p =>
         `<text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" font-size="10" fill="#333">${p.v}</text>`
       ).join('');
@@ -261,7 +261,7 @@ function renderContent(container, measurements) {
         return `<text x="${p.x.toFixed(1)}" y="${(H - 4).toFixed(1)}" text-anchor="middle" font-size="9" fill="gray">${ds}</text>`;
       }).join('');
 
-      chartEl.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" style="max-width:${W}px;"><polyline points="${polyline}" fill="none" stroke="#512BD4" stroke-width="2" />${circles}${labels}${dateLbls}</svg>`;
+      chartEl.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" style="max-width:${W}px;"><polyline points="${polyline}" fill="none" stroke="#14A394" stroke-width="2" />${circles}${labels}${dateLbls}</svg>`;
     };
     trendSelect.addEventListener('change', renderTrend);
     renderTrend();
