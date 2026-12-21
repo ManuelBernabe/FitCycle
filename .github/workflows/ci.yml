@@ -1,0 +1,69 @@
+# Runs on every push to develop/main and on pull requests:
+#   1. unit + API end-to-end tests
+#   2. smoke test: starts the API on a fresh database and opens every page of the app in
+#      headless Chrome (phone + tablet); fails on JS errors, console errors, 5xx responses
+#      or pages stuck loading.
+# Deploy rule: only merge develop → main (Railway production) once this is green.
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # FitCycle.App (MAUI, net8) is not built here: it is not deployed and does not build on Linux.
+      - name: Core tests
+        run: dotnet test tests/FitCycle.Core.Tests --nologo
+
+      - name: API tests
+        run: dotnet test tests/FitCycle.Api.Tests --nologo
+
+      - name: Start the API (fresh database)
+        run: |
+          dotnet build src/FitCycle.Api -c Release --nologo -v q
+          nohup dotnet run --project src/FitCycle.Api -c Release --no-build --no-launch-profile > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:5399/health > /dev/null && echo "API up" && exit 0
+            sleep 2
+          done
+          echo "API did not start"; cat api.log; exit 1
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://127.0.0.1:5399
+          DATA_DIR: ${{ runner.temp }}/fitcycle-data
+          Backup__Enabled: 'false'
+
+      - name: Smoke test (every page, phone + tablet)
+        run: node tests/smoke/smoke.mjs http://127.0.0.1:5399 smoke-shots
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+
+      - name: Upload screenshots and API log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-failures
+          path: |
+            smoke-shots/
+            api.log
+          if-no-files-found: ignore

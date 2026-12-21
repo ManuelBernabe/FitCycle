@@ -23,6 +23,7 @@ Tests: xUnit + coverlet (`tests/`)
 ## Workflow
 
 - Push to `develop` first, wait for user approval, then merge to `main` for production (Railway)
+- CI (`.github/workflows/ci.yml`: Core + API tests and `tests/smoke/smoke.mjs`, every page in headless Chrome) must be green on `develop` before merging to `main`
 - Always check if user manual (`tutorial.js`) needs updating when adding features
 - C# and frontend conventions are in `.claude/rules/`
 - Use `/cache-bump` after modifying frontend files

@@ -44,3 +44,6 @@ Thumbs.db
 progress-photos/
 vapid-keys.json
 jwt-signing.key
+
+# Smoke test screenshots
+smoke-shots/
