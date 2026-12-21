@@ -488,7 +488,7 @@ public static class WorkoutEndpoints
             .RequireAuthorization();
 
         // Upsert by endpoint: a device that logs in as another user moves to that user.
-        app.MapPost("/push/subscribe", async (PushSubscribeRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        app.MapPost("/push/subscribe", async (PushSubscribeRequest req, FitCycleDbContext db, ClaimsPrincipal user, ILoggerFactory lf) =>
         {
             if (!IsAllowedPushEndpoint(req.Endpoint)) return Results.BadRequest(new { error = "Servicio de notificaciones no admitido." });
             byte[] key, auth;
@@ -507,6 +507,8 @@ public static class WorkoutEndpoints
             sub.P256dh = req.P256dh!.Trim();
             sub.Auth = req.Auth!.Trim();
             await db.SaveChangesAsync();
+            lf.CreateLogger("Push").LogInformation("[PUSH] device {Id} subscribed for user {User} via {Host}",
+                sub.Id, userId, new Uri(sub.Endpoint).Host);
             return Results.Ok(new { id = sub.Id });
         })
         .WithName("PushSubscribe")

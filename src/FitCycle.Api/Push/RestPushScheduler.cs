@@ -28,10 +28,16 @@ public sealed class RestPushScheduler(IServiceScopeFactory scopes, ILogger<RestP
     {
         var due = DateTime.UtcNow + delay + Grace;
         _pending[subscriptionId] = new Pending(due, payloadJson);
+        logger.LogInformation("[PUSH] rest notice for device {Id} in {Seconds:0}s", subscriptionId, delay.TotalSeconds);
         return due;
     }
 
-    public bool Cancel(int subscriptionId) => _pending.TryRemove(subscriptionId, out _);
+    public bool Cancel(int subscriptionId)
+    {
+        var removed = _pending.TryRemove(subscriptionId, out _);
+        if (removed) logger.LogInformation("[PUSH] rest notice for device {Id} cancelled", subscriptionId);
+        return removed;
+    }
 
     public bool IsScheduled(int subscriptionId) => _pending.ContainsKey(subscriptionId);
 
@@ -71,6 +77,7 @@ public sealed class RestPushScheduler(IServiceScopeFactory scopes, ILogger<RestP
                 result = await sender.SendAsync(sub, payloadJson, 120, ct);
                 if (result == PushResult.Gone) return PushResult.Failed;
             }
+            logger.LogInformation("[PUSH] sent to device {Id} ({Host}): {Result}", subscriptionId, new Uri(sub.Endpoint).Host, result);
             if (result == PushResult.Gone)
             {
                 db.PushSubscriptions.Remove(sub);

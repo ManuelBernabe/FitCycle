@@ -5,7 +5,7 @@ import { api } from '../api.js';
 import { offline } from '../offline.js';
 import { auth } from '../auth.js';
 import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal } from '../utils.js';
-import { scheduleRestPush, cancelRestPush } from '../push.js';
+import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
 let dayNum = 0;
 let exercises = [];
@@ -1687,6 +1687,7 @@ function showRestOverlay(totalSeconds) {
       </div>
       ${nextCard}
       <div style="font-size:13px;color:rgba(255,255,255,0.5);text-align:center;max-width:260px;">${t('RestOverlayHint')}</div>
+      <div id="rest-push-nudge" style="max-width:300px;text-align:center;"></div>
       <button id="rest-skip-btn" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.35);color:rgba(255,255,255,0.9);border-radius:12px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;">${t('RestSkipBtn')}</button>
     </div>
   `;
@@ -1711,6 +1712,7 @@ function showRestOverlay(totalSeconds) {
   scheduleWatchPublish();
   // Lock-screen notice: iOS freezes this page when the phone locks, so the server rings.
   scheduleRestPush(totalSeconds, `⏰ ${t('RestEnded')}`, pushBody);
+  mountRestPushNudge(overlay, pushBody);
   const numEl = overlay.querySelector('#rest-count');
   const ringEl = overlay.querySelector('#rest-ring');
   let lastShown = totalSeconds;
@@ -1745,6 +1747,44 @@ function showRestOverlay(totalSeconds) {
   };
   tick();
   restOverlayInterval = setInterval(tick, 100);
+}
+
+// Offer the lock-screen notice right where it matters: during a rest, until it's on or
+// the user hides the offer. The tap is a user gesture, so iOS can show its permission prompt.
+function mountRestPushNudge(overlay, pushBody) {
+  const box = overlay.querySelector('#rest-push-nudge');
+  if (!box || isRestPushOn() || localStorage.getItem('fc_rest_push_nudge') === 'off') return;
+  const support = pushSupport();
+  if (support === 'unsupported') return;
+  const textStyle = 'font-size:12.5px;line-height:1.45;color:rgba(255,255,255,0.75);';
+  const hide = `<button type="button" data-nudge-hide style="background:none;border:none;color:rgba(255,255,255,0.45);font-size:12px;text-decoration:underline;margin-top:6px;cursor:pointer;">${t('DontShowAgain')}</button>`;
+  const denied = support === 'ok' && Notification.permission === 'denied';
+  if (support === 'install' || denied) {
+    box.innerHTML = `<div style="${textStyle}">🔔 ${t(denied ? 'RestPushDenied' : 'RestPushInstall')}</div>${hide}`;
+  } else {
+    box.innerHTML = `
+      <button type="button" data-nudge-on style="background:#8b72ff;border:none;color:#fff;border-radius:12px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;">🔔 ${t('RestPushNudge')}</button>
+      <div>${hide}</div>`;
+  }
+  box.querySelector('[data-nudge-hide]')?.addEventListener('click', () => {
+    localStorage.setItem('fc_rest_push_nudge', 'off');
+    box.innerHTML = '';
+  });
+  box.querySelector('[data-nudge-on]')?.addEventListener('click', async (ev) => {
+    ev.currentTarget.disabled = true;
+    try {
+      const r = await enableRestPush();
+      if (r === 'on') {
+        box.innerHTML = `<div style="${textStyle}color:#7ee2a0;">✓ ${t('RestPushNudgeOn')}</div>`;
+        const left = Math.ceil((restOverlayEndsAt - Date.now()) / 1000);
+        if (left >= 2) scheduleRestPush(left, `⏰ ${t('RestEnded')}`, pushBody);
+      } else {
+        box.innerHTML = `<div style="${textStyle}">🔔 ${t(r === 'denied' ? 'RestPushDenied' : r === 'install' ? 'RestPushInstall' : 'RestPushUnsupported')}</div>`;
+      }
+    } catch (err) {
+      box.innerHTML = `<div style="${textStyle}color:#ffb3b3;">${escapeHtml(t('ErrorFmt', err.message))}</div>`;
+    }
+  });
 }
 
 function showRestEndAlert() {
