@@ -1956,6 +1956,19 @@ body {
 .warmup-setting { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
 .warmup-setting input { width: 22px; height: 22px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 
+/* ===== Effort per set (RIR) ===== */
+.rir-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.rir-label { font-size: 11px; color: var(--text-light); font-weight: 600; }
+.rir-chips { display: flex; gap: 4px; }
+.rir-chip {
+  min-width: 36px; height: 32px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card-bg); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.rir-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
 /* ===== PR Banner ===== */
 .pr-banner {
   background: linear-gradient(135deg, #ffd700, #ff8c00);

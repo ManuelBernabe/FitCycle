@@ -267,6 +267,7 @@ export async function mount(params) {
           if (sameShape && savedEx.setDetails[i].weight > 0 && savedReps === planReps) {
             match.setDetails[i].weight = savedEx.setDetails[i].weight;
           }
+          if (sameShape && isRir(savedEx.setDetails[i].rir)) match.setDetails[i].rir = savedEx.setDetails[i].rir;
         }
       }
       if (currentSet >= exercises[currentIndex].setDetails.length) currentSet = 0;
@@ -521,6 +522,12 @@ function renderExercise() {
             <button id="plate-calc-btn" title="${t('PlateCalc')}"
               style="align-self:flex-end;width:36px;height:36px;flex-shrink:0;border:1px solid var(--primary-light);border-radius:8px;background:var(--primary-faint);font-size:17px;line-height:1;padding:0;cursor:pointer;">🏋️</button>
           </div>
+          <div class="rir-row">
+            <span class="rir-label" title="${t('RirTooltip')}">${t('RirLabel')}</span>
+            <div id="rir-chips" class="rir-chips" role="group" aria-label="${t('RirTooltip')}">
+              ${RIR_VALUES.map(v => `<button type="button" class="rir-chip ${currentSetData.rir === v ? 'active' : ''}" data-rir="${v}" aria-pressed="${currentSetData.rir === v}">${rirText(v)}</button>`).join('')}
+            </div>
+          </div>
           ${(() => {
             const oneRM = estimate1RM(currentSetData.weight, currentSetData.reps);
             return oneRM > 0
@@ -533,7 +540,7 @@ function renderExercise() {
               style="display:block;margin:8px auto 0;border:none;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;
                 background:${setHint.completed ? 'linear-gradient(135deg,#28a745,#20c997)' : 'linear-gradient(135deg,#546e7a,#78909c)'};
                 box-shadow:0 2px 6px rgba(0,0,0,0.2);">
-              ${t(setHint.completed ? 'SetHintProgress' : 'SetHintRepeat', setHint.lastW, setHint.lastR, setHint.target)}
+              ${t(setHint.completed ? 'SetHintProgress' : 'SetHintRepeat', setHint.lastW, setHint.lastR + (isRir(setHint.lastRir) ? ' · RIR ' + rirText(setHint.lastRir) : ''), setHint.target)}
             </button>
           ` : ''}
           ${(currentSetData.tempoPos > 0 || currentSetData.tempoNeg > 0 || currentSetData.grip) ? `
@@ -788,6 +795,7 @@ function renderExercise() {
   });
   document.getElementById('workout-mynote')?.addEventListener('click', showMyNoteModal);
   document.getElementById('warmup-box')?.addEventListener('click', onWarmupClick);
+  document.getElementById('rir-chips')?.addEventListener('click', onRirClick);
 
   document.getElementById('timer-start')?.addEventListener('click', onTimerStartClicked);
   document.getElementById('timer-reset')?.addEventListener('click', onTimerResetClicked);
@@ -837,10 +845,43 @@ function suggestSetWeight(exercise, setIdx) {
   if (lastW <= 0 || lastR <= 0) return null;
   const planReps = exercise.setDetails?.[setIdx]?.reps || 0;
   if (planReps <= 0) return null;
-  const completed = lastR >= planReps;
   const increment = lastW < 15 ? 1 : 2.5;
-  const target = completed ? Math.round((lastW + increment) * 100) / 100 : lastW;
-  return { lastW, lastR, completed, target };
+  const lastRir = isRir(lastSet?.rir) ? lastSet.rir : null;
+  // Reps decide first (fell short → repeat). With RIR logged, effort fine-tunes it:
+  // RIR 0 (nothing left) → repeat; RIR 1-2 → +1 step; RIR 3+ (easy) → +2 steps.
+  let steps = lastR >= planReps ? 1 : 0;
+  if (steps && lastRir !== null) steps = lastRir === 0 ? 0 : lastRir >= 3 ? 2 : 1;
+  const completed = steps > 0;
+  const target = Math.round((lastW + steps * increment) * 100) / 100;
+  return { lastW, lastR, lastRir, completed, target };
+}
+
+// ── Effort per set (RIR = reps in reserve) ──
+// Optional: stored on the set as rir 0-4 (4 means "4 or more"). Saved with the workout's
+// setDetails, so history/summary show it and next session's hint uses it.
+const RIR_VALUES = [0, 1, 2, 3, 4];
+
+function isRir(v) {
+  return Number.isInteger(v) && v >= 0 && v <= 4;
+}
+
+export function rirText(v) {
+  return v >= 4 ? '4+' : String(v);
+}
+
+function onRirClick(e) {
+  const btn = e.target.closest('[data-rir]');
+  const sd = exercises[currentIndex]?.setDetails?.[currentSet];
+  if (!btn || !sd) return;
+  const v = Number(btn.dataset.rir);
+  if (sd.rir === v) delete sd.rir; else sd.rir = v; // tap again to clear
+  document.querySelectorAll('#rir-chips .rir-chip').forEach(c => {
+    const on = Number(c.dataset.rir) === sd.rir;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-pressed', String(on));
+  });
+  haptic('tap');
+  saveProgress();
 }
 
 /**
@@ -1565,7 +1606,7 @@ async function showExerciseHistoryModal() {
       let sets = [];
       try { sets = r.setDetails ? JSON.parse(r.setDetails) : []; } catch { /* legacy row */ }
       const chips = (sets.length > 0 ? sets : [{ weight: r.weight, reps: r.reps }]).map(s =>
-        `<span style="white-space:nowrap;background:var(--primary-faint);color:var(--primary);border-radius:6px;padding:2px 7px;font-weight:600;">${(parseFloat(s.weight) || 0) > 0 ? s.weight : '–'} kg × ${s.reps}</span>`
+        `<span style="white-space:nowrap;background:var(--primary-faint);color:var(--primary);border-radius:6px;padding:2px 7px;font-weight:600;">${(parseFloat(s.weight) || 0) > 0 ? s.weight : '–'} kg × ${s.reps}${isRir(s.rir) ? ` <span style="opacity:.75;font-weight:500;">RIR ${rirText(s.rir)}</span>` : ''}</span>`
       ).join(' ');
       const d = new Date(r.date);
       return `
