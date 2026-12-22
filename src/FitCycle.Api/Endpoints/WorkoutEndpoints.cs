@@ -323,6 +323,51 @@ public static class WorkoutEndpoints
         .WithName("GetExerciseProgress")
         .RequireAuthorization();
 
+        // Estimated 1RM (Epley) per session for every weighted exercise the user has logged.
+        // Grouped by name (case-insensitive) so history survives re-imports that changed the
+        // ExerciseId. Each point is the session's best set; sets above 15 reps are ignored
+        // because Epley is unreliable there. Most-trained exercises first.
+        app.MapGet("/workouts/one-rm", (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+            var logs = db.WorkoutExerciseLogs
+                .Where(l => l.WorkoutSession!.UserId == userId)
+                .Select(l => new
+                {
+                    l.ExerciseId, l.ExerciseName, l.MuscleGroupName, l.Reps, l.Weight, l.SetDetails,
+                    Date = l.WorkoutSession!.CompletedAt,
+                })
+                .ToList();
+
+            var result = logs
+                .Where(l => !string.IsNullOrWhiteSpace(l.ExerciseName))
+                .GroupBy(l => l.ExerciseName.Trim().ToLowerInvariant())
+                .Select(g =>
+                {
+                    var points = g
+                        .Select(l => new { l.Date, Best = BestSetOneRm(l.SetDetails, l.Reps, (double)l.Weight) })
+                        .Where(p => p.Best is not null)
+                        .OrderBy(p => p.Date)
+                        .Select(p => new { date = p.Date, e1rm = p.Best!.Value.E1rm, weight = p.Best.Value.Weight, reps = p.Best.Value.Reps })
+                        .ToList();
+                    var latest = g.OrderByDescending(l => l.Date).First();
+                    return new
+                    {
+                        exerciseId = latest.ExerciseId,
+                        name = latest.ExerciseName.Trim(),
+                        muscleGroup = latest.MuscleGroupName,
+                        points,
+                    };
+                })
+                .Where(e => e.points.Count > 0)
+                .OrderByDescending(e => e.points.Count)
+                .ThenBy(e => e.name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            return Results.Ok(result);
+        })
+        .WithName("GetOneRmProgress")
+        .RequireAuthorization();
+
         // Last N sessions of ONE exercise, set by set — powers the in-workout history modal.
         // Matches by ExerciseId OR by name (case-insensitive) so history survives re-imports
         // that moved the movement to a new Exercise row (same rationale as last-weights).
@@ -514,6 +559,43 @@ public static class WorkoutEndpoints
             }
             if (!hadDetails && log.Reps > 0) Consider((double)log.Weight);
         }
+        return best;
+    }
+
+    /// <summary>Epley estimate: 1RM ≈ w·(1 + r/30); a single rep is the weight itself. 1 decimal.</summary>
+    public static double Epley(double weight, int reps) =>
+        reps <= 1 ? Math.Round(weight, 1) : Math.Round(weight * (1 + reps / 30.0), 1);
+
+    /// <summary>
+    /// The set of one logged exercise with the highest estimated 1RM (1–15 reps, weight &gt; 0).
+    /// Falls back to the log's summary weight/reps for legacy rows without set details.
+    /// </summary>
+    public static (double E1rm, double Weight, int Reps)? BestSetOneRm(string? setDetails, int logReps, double logWeight)
+    {
+        (double, double, int)? best = null;
+        void Consider(double w, int r)
+        {
+            if (w <= 0 || r < 1 || r > 15) return;
+            var e = Epley(w, r);
+            if (best is null || e > best.Value.Item1) best = (e, w, r);
+        }
+        var hadDetails = false;
+        if (!string.IsNullOrWhiteSpace(setDetails))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(setDetails);
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                    foreach (var set in doc.RootElement.EnumerateArray())
+                    {
+                        hadDetails = true;
+                        if (ReadNumber(set, "weight") is double w && ReadNumber(set, "reps") is double r)
+                            Consider(w, (int)Math.Round(r));
+                    }
+            }
+            catch (JsonException) { /* fall back to the log's summary */ }
+        }
+        if (!hadDetails) Consider(logWeight, logReps);
         return best;
     }
 

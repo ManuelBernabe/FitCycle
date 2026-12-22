@@ -4,6 +4,7 @@ import { t, dayName, exerciseName as exTranslate, muscleGroup as mgTranslate } f
 import { api } from '../api.js';
 import { escapeHtml, calculateStreak, skeleton } from '../utils.js';
 import { mountHeatmap } from './heatmap.js';
+import { mountOneRm, selectOneRmExercise } from './onerm.js';
 
 // Accent color per muscle group (Spanish DB names) so each history day reads
 // at a glance; chips/borders derive translucent shades from these.
@@ -228,6 +229,8 @@ export async function mount() {
     if (wide) html += `<div id="heatmap" class="card mb-8"></div>`;
     html += `<div id="mg-volume" class="card mb-8"></div>`;
     if (!wide) html += `<div id="heatmap" class="card mb-8"></div>`;
+    // Estimated 1RM per session for the chosen exercise (filled after insertion).
+    html += `<div id="onerm" class="card mb-8"></div>`;
 
     // Recent workout history — FIRST, before any chart: each day shows the
     // muscle groups trained (colored chips), exercise count, duration, volume.
@@ -320,7 +323,7 @@ export async function mount() {
               const barWidth = maxEx > 0 ? (e.count / maxEx * 100) : 0;
               const exId = e.exerciseId || e.ExerciseId || 0;
               return `
-                <div class="bar-row top-exercise-row" data-exercise-id="${exId}" data-exercise-name="${exTranslate(e.name)}" style="cursor:pointer;" title="${t('WeightProgress')}">
+                <div class="bar-row top-exercise-row" data-exercise-id="${exId}" data-exercise-name="${escapeHtml(e.name)}" style="cursor:pointer;" title="${t('OneRmTitle')}">
                   <div class="bar-label" style="font-weight:bold;">${exTranslate(e.name)}</div>
                   <div class="bar-track">
                     <div class="bar-fill" style="width:${barWidth.toFixed(0)}%;background:#28a745;"></div>
@@ -331,7 +334,6 @@ export async function mount() {
             }).join('')}
           </div>
         </div>
-        <div id="weight-progress-section"></div>
       `;
     }
 
@@ -361,6 +363,7 @@ export async function mount() {
     container.innerHTML = html;
     renderMgVolume();
     mountHeatmap(document.getElementById('heatmap'));
+    mountOneRm(document.getElementById('onerm'));
     document.getElementById('mg-volume')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-week]');
       if (!btn || btn.disabled) return;
@@ -419,92 +422,13 @@ export async function mount() {
       });
     });
 
-    // Click top exercise to show weight progress
+    // Click a top exercise to see its estimated 1RM chart
     container.querySelectorAll('.top-exercise-row').forEach(row => {
-      row.addEventListener('click', () => {
-        const exerciseId = parseInt(row.dataset.exerciseId);
-        const exerciseName = row.dataset.exerciseName || '';
-        if (exerciseId > 0) {
-          showWeightProgress(exerciseId, exerciseName);
-        }
-      });
+      row.addEventListener('click', () => selectOneRmExercise(row.dataset.exerciseName || ''));
     });
 
   } catch (err) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-text">${t('ErrorFmt', err.message)}</div></div>`;
-  }
-}
-
-async function showWeightProgress(exerciseId, exerciseName) {
-  const section = document.getElementById('weight-progress-section');
-  if (!section) return;
-
-  section.innerHTML = `<div class="card mb-8"><div class="loading-page"><div class="spinner"></div><span>${t('Loading')}</span></div></div>`;
-
-  try {
-    const data = await api.get(`/workouts/exercise/${exerciseId}/progress`);
-    const points = data || [];
-
-    if (points.length === 0) {
-      section.innerHTML = `
-        <div class="card mb-8">
-          <div class="card-title mb-8">${t('WeightProgress')} — ${exerciseName}</div>
-          <div style="text-align:center;color:gray;padding:16px;">No data</div>
-        </div>
-      `;
-      return;
-    }
-
-    // Build a simple SVG line chart
-    const maxWeight = Math.max(...points.map(p => p.weight || p.Weight || 0), 1);
-    const minWeight = Math.min(...points.map(p => p.weight || p.Weight || 0));
-    const range = maxWeight - minWeight || 1;
-    const chartWidth = 400;
-    const chartHeight = 150;
-    const padding = 30;
-    const innerWidth = chartWidth - padding * 2;
-    const innerHeight = chartHeight - padding * 2;
-
-    const svgPoints = points.map((p, i) => {
-      const x = padding + (points.length > 1 ? (i / (points.length - 1)) * innerWidth : innerWidth / 2);
-      const w = p.weight || p.Weight || 0;
-      const y = padding + innerHeight - ((w - minWeight) / range) * innerHeight;
-      return { x, y, w, date: p.date || p.Date || '' };
-    });
-
-    const polyline = svgPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    const circles = svgPoints.map(p =>
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#14A394" />`
-    ).join('');
-    const labels = svgPoints.filter((_, i) => i === 0 || i === svgPoints.length - 1 || points.length <= 5).map(p =>
-      `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" fill="#333">${p.w}</text>`
-    ).join('');
-    const dateLabels = svgPoints.filter((_, i) => i === 0 || i === svgPoints.length - 1).map(p => {
-      const d = new Date(p.date);
-      const dateStr = isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}/${d.getDate()}`;
-      return `<text x="${p.x.toFixed(1)}" y="${(chartHeight - 5).toFixed(1)}" text-anchor="middle" font-size="10" fill="gray">${dateStr}</text>`;
-    }).join('');
-
-    section.innerHTML = `
-      <div class="card mb-8">
-        <div class="card-title mb-8">${t('WeightProgress')} — ${exerciseName}</div>
-        <div style="overflow-x:auto;">
-          <svg width="100%" viewBox="0 0 ${chartWidth} ${chartHeight}" style="max-width:${chartWidth}px;">
-            <polyline points="${polyline}" fill="none" stroke="#14A394" stroke-width="2" />
-            ${circles}
-            ${labels}
-            ${dateLabels}
-          </svg>
-        </div>
-      </div>
-    `;
-  } catch (err) {
-    section.innerHTML = `
-      <div class="card mb-8">
-        <div class="card-title mb-8">${t('WeightProgress')} — ${exerciseName}</div>
-        <div style="text-align:center;color:gray;padding:16px;">${t('ErrorFmt', err.message)}</div>
-      </div>
-    `;
   }
 }
 
