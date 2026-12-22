@@ -2915,3 +2915,19 @@ html.dark .hold-btn.hold { background: #04110F; }
 .orm-rec-meta { font-size: 12px; color: var(--text-muted); }
 .orm-rec-row.new .orm-rec-w { color: var(--primary); }
 .orm-rec-new { display: inline-block; font-size: 10px; font-weight: 800; color: #3F6212; background: var(--lime); border-radius: 6px; padding: 1px 6px; margin-left: 4px; text-transform: uppercase; letter-spacing: .3px; }
+
+/* ===== Plateau warning (home card + workout chip) ===== */
+.plateau-card { background: var(--card-bg); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow-sm); border-left: 4px solid var(--accent); }
+.plateau-card:empty { display: none; }
+.plateau-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.plateau-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.plateau-deload { font-size: 13px; background: var(--warning-faint); color: var(--text); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; line-height: 1.4; }
+.plateau-item { padding: 8px 0; border-top: 1px solid var(--border-light); }
+.plateau-item:first-of-type { border-top: none; }
+.plateau-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--text); }
+.plateau-badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; background: var(--warning-faint); color: var(--accent); white-space: nowrap; }
+.plateau-item.dropping .plateau-badge { background: rgba(224,49,49,0.12); color: var(--danger, #e03131); }
+.plateau-advice { font-size: 13px; color: var(--text-light); margin-top: 4px; line-height: 1.45; }
+.plateau-dismiss { margin-top: 6px; font: inherit; font-size: 12px; font-weight: 700; color: var(--primary); background: none; border: none; padding: 2px 0; cursor: pointer; }
+.plateau-chip { margin-top: 4px; font: inherit; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; padding: 3px 8px; cursor: pointer; background: var(--warning-faint); color: var(--accent); }
+.plateau-chip.dropping { background: rgba(224,49,49,0.12); color: var(--danger, #e03131); }

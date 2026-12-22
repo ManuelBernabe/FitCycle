@@ -282,6 +282,7 @@ export function render() {
           ${tip(t('TutStatsTip2'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutStatsTip3'), 'var(--success-faint)', 'var(--success-text)')}
           ${tip(t('TutStatsTip4'))}
+          ${tip(t('TutPlateauTip'), 'var(--warning-faint)', 'var(--accent)')}
         `)}
 
         <!-- 9. Medidas corporales -->

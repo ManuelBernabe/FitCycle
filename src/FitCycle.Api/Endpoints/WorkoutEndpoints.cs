@@ -372,6 +372,60 @@ public static class WorkoutEndpoints
         .WithName("GetOneRmProgress")
         .RequireAuthorization();
 
+        // Exercises whose estimated 1RM has stopped going up ("stalled") or is clearly going
+        // down ("dropping"), from the same per-session points as the 1RM chart. Only lifts
+        // trained in the last 3 weeks are considered; see DetectPlateau for the rules.
+        app.MapGet("/workouts/plateaus", (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+            var now = DateTime.UtcNow;
+            var since = now.AddDays(-PlateauWindowDays);
+            var logs = db.WorkoutExerciseLogs
+                .Where(l => l.WorkoutSession!.UserId == userId && l.WorkoutSession!.CompletedAt >= since)
+                .Select(l => new { l.ExerciseId, l.ExerciseName, l.MuscleGroupName, l.Reps, l.Weight, l.SetDetails, Date = l.WorkoutSession!.CompletedAt })
+                .ToList();
+            var found = logs
+                .Where(l => !string.IsNullOrWhiteSpace(l.ExerciseName))
+                .GroupBy(l => l.ExerciseName.Trim().ToLowerInvariant())
+                .Select(g =>
+                {
+                    var points = g
+                        .Select(l => (l.Date, Best: BestSetOneRm(l.SetDetails, l.Reps, (double)l.Weight)))
+                        .Where(p => p.Best is not null)
+                        .Select(p => (p.Date, p.Best!.Value.E1rm))
+                        .ToList();
+                    var latest = g.OrderByDescending(l => l.Date).First();
+                    return (latest, plateau: DetectPlateau(points, now));
+                })
+                .Where(x => x.plateau is not null)
+                .Select(x => new
+                {
+                    exerciseId = x.latest.ExerciseId,
+                    name = x.latest.ExerciseName.Trim(),
+                    muscleGroup = x.latest.MuscleGroupName,
+                    status = x.plateau!.Status,
+                    sessionsSinceBest = x.plateau.SessionsSinceBest,
+                    daysSinceBest = x.plateau.DaysSinceBest,
+                    best = x.plateau.Best,
+                    bestDate = x.plateau.BestDate,
+                    recent = x.plateau.RecentAvg,
+                    dropPct = x.plateau.DropPct,
+                })
+                .OrderBy(x => x.status == "dropping" ? 0 : 1)
+                .ThenByDescending(x => x.sessionsSinceBest)
+                .ToList();
+            var dropping = found.Count(x => x.status == "dropping");
+            return Results.Ok(new
+            {
+                exercises = found,
+                // Several lifts going down at once points to accumulated fatigue, not to one
+                // exercise needing a change: suggest a deload week instead.
+                deloadSuggested = dropping >= 2 || found.Count >= 4,
+            });
+        })
+        .WithName("GetPlateaus")
+        .RequireAuthorization();
+
         // Last N sessions of ONE exercise, set by set — powers the in-workout history modal.
         // Matches by ExerciseId OR by name (case-insensitive) so history survives re-imports
         // that moved the movement to a new Exercise row (same rationale as last-weights).
@@ -537,6 +591,36 @@ public static class WorkoutEndpoints
         MapImport(app);
         MapGoals(app);
         return app;
+    }
+
+    // -- Aviso de estancamiento --
+    public const int PlateauWindowDays = 120;
+
+    public record PlateauResult(string Status, int SessionsSinceBest, int DaysSinceBest, double Best, DateTime BestDate, double RecentAvg, int DropPct);
+
+    /// <summary>
+    /// Looks at the per-session estimated 1RM of one exercise over the last 120 days:
+    /// - not trained in the last 21 days, or fewer than 5 sessions → nothing to say;
+    /// - "dropping": the last 3 sessions all came after the best and average ≥ 7 % below it;
+    /// - "stalled": 4+ sessions and 3+ weeks without beating the best (by more than 0.25 kg).
+    /// </summary>
+    public static PlateauResult? DetectPlateau(IEnumerable<(DateTime Date, double E1rm)> sessions, DateTime nowUtc)
+    {
+        var w = sessions.Where(p => p.Date >= nowUtc.AddDays(-PlateauWindowDays) && p.E1rm > 0).OrderBy(p => p.Date).ToList();
+        if (w.Count < 5 || (nowUtc - w[^1].Date).TotalDays > 21) return null;
+        var bestIdx = 0;
+        for (var i = 1; i < w.Count; i++)
+            if (w[i].E1rm > w[bestIdx].E1rm + 0.25) bestIdx = i;
+        var best = w[bestIdx];
+        var sinceBest = w.Count - 1 - bestIdx;
+        var days = (int)Math.Floor((w[^1].Date - best.Date).TotalDays);
+        var recent = Math.Round(w.TakeLast(3).Average(p => p.E1rm), 1);
+        var drop = (int)Math.Round((1 - recent / best.E1rm) * 100);
+        if (sinceBest >= 3 && drop >= 7)
+            return new PlateauResult("dropping", sinceBest, days, best.E1rm, best.Date, recent, drop);
+        if (sinceBest >= 4 && days >= 21)
+            return new PlateauResult("stalled", sinceBest, days, best.E1rm, best.Date, recent, Math.Max(0, drop));
+        return null;
     }
 
     // -- Importar historial desde Strong / Hevy (CSV) --

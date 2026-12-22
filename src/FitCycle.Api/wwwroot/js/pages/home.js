@@ -9,6 +9,7 @@ import { auth } from '../auth.js';
 import { calculateStreak, envTag, checkStreakMilestone } from '../utils.js';
 import { APP_VERSION } from '../version.js';
 import { mountGoals, destroyGoals } from './goals.js';
+import { mountPlateaus } from './plateaus.js';
 
 // Small line icons (stroke = currentColor) so they follow the theme, unlike emoji.
 const ICONS = {
@@ -39,6 +40,8 @@ export function render() {
         <button id="home-discard-workout" class="btn btn-block home-discard-btn">${t('DiscardWorkout')}</button>` : ''}
 
         <div id="home-today" class="today-card">${skeleton('row')}</div>
+
+        <div id="home-plateaus" class="plateau-card"></div>
 
         <div id="home-goals" class="goals-card"></div>
 
@@ -87,6 +90,7 @@ export async function mount() {
 
   const goalsEl = document.getElementById('home-goals');
   if (goalsEl) mountGoals(goalsEl);
+  mountPlateaus(document.getElementById('home-plateaus'));
 
   // Each block loads on its own: a failing stats call must not hide today's workout.
   const routinesP = api.get('/routines').catch(() => null);

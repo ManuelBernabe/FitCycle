@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { offline } from '../offline.js';
 import { auth } from '../auth.js';
 import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal, isTimedSet, fmtSecs } from '../utils.js';
+import { getPlateaus, plateauChip, showPlateauAdvice } from './plateaus.js';
 import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
 let dayNum = 0;
@@ -247,6 +248,8 @@ export async function mount(params) {
 
     // Background: all-time bests for live PR detection (never blocks the workout UI).
     loadBestWeights();
+    // Background: plateau warnings → a chip on stalled/dropping exercises.
+    getPlateaus().then(d => { plateauList = d?.exercises || []; paintPlateauChip(); });
 
     // Personal notes must be there on the FIRST render of each exercise, so this one
     // is awaited (a single tiny GET). Offline → empty map, the add-note button still shows.
@@ -490,6 +493,7 @@ function renderExercise() {
             <div style="font-size:12px;color:var(--primary);font-weight:600;">${t('ExerciseProgress', currentIndex + 1, exercises.length)}</div>
             <div class="workout-exercise-name">${escapeHtml(exName)}</div>
             <div style="font-size:13px;color:gray;">${mgTranslate(exMuscle)}</div>
+            <div id="plateau-slot">${plateauChip(currentPlateau())}</div>
             ${ssPartnerName ? `
               <div style="margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span style="font-size:11px;color:var(--accent);font-weight:600;">&#8644; ${t('Superset')}: ${escapeHtml(ssPartnerName)}</span>
@@ -800,6 +804,7 @@ function renderExercise() {
   document.getElementById('workout-reps')?.addEventListener('change', () => { saveCurrentSetValues(); saveProgress(); });
   document.getElementById('workout-secs')?.addEventListener('change', () => { stopHold(); saveCurrentSetValues(); saveProgress(); paintHold(); });
   document.getElementById('hold-btn')?.addEventListener('click', onHoldClick);
+  document.getElementById('plateau-slot')?.addEventListener('click', (e) => { if (e.target.closest('#plateau-chip')) showPlateauAdvice(currentPlateau()); });
   paintHold();
 
   document.getElementById('workout-notes-toggle')?.addEventListener('click', () => {
@@ -887,6 +892,20 @@ function suggestSetWeight(exercise, setIdx) {
   const completed = steps > 0;
   const target = Math.round((lastW + steps * increment) * 100) / 100;
   return { lastW, lastR, lastRir, completed, target };
+}
+
+// ── Plateau chip ──
+let plateauList = [];
+
+function currentPlateau() {
+  const ex = exercises[currentIndex];
+  const name = String(ex?.exerciseName || ex?.ExerciseName || ex?.name || ex?.Name || '').trim().toLowerCase();
+  return name ? plateauList.find(p => String(p.name).trim().toLowerCase() === name) || null : null;
+}
+
+function paintPlateauChip() {
+  const slot = document.getElementById('plateau-slot');
+  if (slot) slot.innerHTML = plateauChip(currentPlateau());
 }
 
 // ── Timed sets: hold countdown ──
