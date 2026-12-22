@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using FitCycle.Api.Summaries;
 using FitCycle.Infrastructure.Data;
 using FitCycle.Infrastructure.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,24 @@ public sealed class WorkoutReminderService(IServiceScopeFactory scopes, RestPush
         return since >= TimeSpan.Zero && since < LateWindow ? today : null;
     }
 
+    /// <summary>Local time on Sunday from which the weekly summary goes out.</summary>
+    public static readonly TimeOnly WeeklyAt = new(20, 0);
+
+    /// <summary>
+    /// Monday of the week whose summary is due at <paramref name="utcNow"/>: Sunday from 20:00 until
+    /// midnight local time, once per week. Null otherwise.
+    /// </summary>
+    public static DateOnly? WeeklyDue(DateTime utcNow, WorkoutReminderEntity r)
+    {
+        if (!r.WeeklyEnabled) return null;
+        var tz = FindZone(r.TimeZone);
+        if (tz is null) return null;
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), tz);
+        if (local.DayOfWeek != DayOfWeek.Sunday || TimeOnly.FromDateTime(local) < WeeklyAt) return null;
+        var monday = WeeklySummary.MondayOf(DateOnly.FromDateTime(local));
+        return r.WeeklyLastWeek == monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? null : monday;
+    }
+
     public static bool TryParseTime(string? s, out TimeOnly t) =>
         TimeOnly.TryParseExact(s ?? "", "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
 
@@ -62,10 +81,11 @@ public sealed class WorkoutReminderService(IServiceScopeFactory scopes, RestPush
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<FitCycleDbContext>();
-        var reminders = await db.WorkoutReminders.Where(r => r.Enabled).ToListAsync(ct);
+        var reminders = await db.WorkoutReminders.Where(r => r.Enabled || r.WeeklyEnabled).ToListAsync(ct);
         var sent = 0;
         foreach (var r in reminders)
         {
+            sent += await SendWeeklyIfDueAsync(db, r, utcNow, ct);
             if (DueLocalDate(utcNow, r) is not { } today) continue;
             r.LastHandledDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             await db.SaveChangesAsync(ct); // mark first: a crash mid-send must not repeat it every minute
@@ -95,6 +115,25 @@ public sealed class WorkoutReminderService(IServiceScopeFactory scopes, RestPush
             }
             logger.LogInformation("[REMINDER] user {User}: sent to {Count} device(s)", r.UserId, subs.Count);
         }
+        return sent;
+    }
+
+    private async Task<int> SendWeeklyIfDueAsync(FitCycleDbContext db, WorkoutReminderEntity r, DateTime utcNow, CancellationToken ct)
+    {
+        if (WeeklyDue(utcNow, r) is not { } monday) return 0;
+        r.WeeklyLastWeek = monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await db.SaveChangesAsync(ct); // mark first, as with the daily reminder
+
+        var subs = await db.PushSubscriptions.Where(s => s.UserId == r.UserId).Select(s => s.Id).ToListAsync(ct);
+        if (subs.Count == 0) { logger.LogInformation("[WEEKLY] user {User}: no device with push", r.UserId); return 0; }
+
+        var tz = FindZone(r.TimeZone)!;
+        var summary = await WeeklySummary.LoadAsync(db, r.UserId, tz, monday, monday.AddDays(6), ct);
+        var payload = WeeklySummary.BuildPushPayload(r.Lang, summary);
+        var sent = 0;
+        foreach (var id in subs)
+            if (await pusher.SendAsync(id, payload, ct, ttlSeconds: 6 * 3600) == PushResult.Sent) sent++;
+        logger.LogInformation("[WEEKLY] user {User}: sent to {Count} device(s)", r.UserId, sent);
         return sent;
     }
 

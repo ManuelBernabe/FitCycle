@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { escapeHtml, calculateStreak, skeleton, isTimedSet, fmtSecs } from '../utils.js';
 import { mountHeatmap } from './heatmap.js';
 import { mountOneRm, selectOneRmExercise } from './onerm.js';
+import { icon } from '../icons.js';
 
 // Accent color per muscle group (Spanish DB names) so each history day reads
 // at a glance; chips/borders derive translucent shades from these.
@@ -164,6 +165,7 @@ export function render() {
     <div class="page">
       <div class="page-content">
         <div class="section-title">${t('YourProgress')}</div>
+        <a class="btn btn-outline btn-block stats-week-btn" href="#week">${icon('calendar')} ${t('WeekSeeSummary')}</a>
         <div id="stats-content">
           ${skeleton('card')}${skeleton('list')}
         </div>

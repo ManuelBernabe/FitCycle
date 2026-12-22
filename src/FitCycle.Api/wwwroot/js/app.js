@@ -24,6 +24,7 @@ import * as aiPage from './pages/ai.js';
 import * as calendarPage from './pages/calendar.js';
 import * as onboardingPage from './pages/onboarding.js';
 import * as sharePage from './pages/share.js';
+import * as weekPage from './pages/week.js';
 import { rememberPendingShare } from './pages/share.js';
 import { isOnboardingDone } from './pages/onboarding.js';
 import { getResumableWorkout } from './pages/workout.js';
@@ -55,6 +56,7 @@ const routes = {
   calendar:     { mod: calendarPage,  header: true,  tabs: true },
   onboarding:   { mod: onboardingPage, header: false, tabs: false },
   share:        { mod: sharePage,     header: true,  tabs: false },
+  week:         { mod: weekPage,      header: true,  tabs: false },
 };
 
 // ─── Router ─────────────────────────────────────────────────────────

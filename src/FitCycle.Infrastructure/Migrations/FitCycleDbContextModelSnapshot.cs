@@ -978,6 +978,13 @@ namespace FitCycle.Infrastructure.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("WeeklyEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("WeeklyLastWeek")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("UserId");
 
                     b.ToTable("WorkoutReminders");

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
@@ -1149,6 +1150,45 @@ public static class WorkoutEndpoints
         })
         .WithName("SaveWorkoutReminder")
         .RequireAuthorization();
+
+        // Sunday-evening weekly summary push (also sent by Push.WorkoutReminderService).
+        app.MapGet("/push/weekly", async (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var r = await db.WorkoutReminders.FindAsync(Uid(user));
+            return Results.Ok(new { enabled = r?.WeeklyEnabled ?? false });
+        })
+        .WithName("GetWeeklySummaryPush")
+        .RequireAuthorization();
+
+        app.MapPut("/push/weekly", async (SaveWeeklyPushRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            if (Push.WorkoutReminderService.FindZone(req.TimeZone) is null)
+                return Results.BadRequest(new { error = "Zona horaria no válida." });
+            var userId = Uid(user);
+            var r = await db.WorkoutReminders.FindAsync(userId);
+            if (r is null) { r = new WorkoutReminderEntity { UserId = userId }; db.WorkoutReminders.Add(r); }
+            r.WeeklyEnabled = req.Enabled;
+            r.TimeZone = req.TimeZone!;
+            r.Lang = req.Lang is "en" or "fr" ? req.Lang : "es";
+            r.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return Results.Ok(new { enabled = r.WeeklyEnabled });
+        })
+        .WithName("SaveWeeklySummaryPush")
+        .RequireAuthorization();
+
+        // The week in review (Monday–Sunday, local time). date = any day of the week; default this week.
+        app.MapGet("/workouts/week-summary", async (string? date, string? tz, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var zone = Push.WorkoutReminderService.FindZone(tz) ?? TimeZoneInfo.Utc;
+            var today = Summaries.WeeklySummary.LocalDate(DateTime.UtcNow, zone);
+            var day = DateOnly.TryParseExact(date ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : today;
+            if (day > today) day = today;
+            var monday = Summaries.WeeklySummary.MondayOf(day);
+            return Results.Ok(await Summaries.WeeklySummary.LoadAsync(db, Uid(user), zone, monday, today));
+        })
+        .WithName("GetWeekSummary")
+        .RequireAuthorization();
     }
 }
 
@@ -1157,5 +1197,6 @@ public record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Aut
 public record PushEndpointRequest(string? Endpoint);
 public record PushRestRequest(string? Endpoint, int Seconds, string? Title, string? Body);
 public record PushTestRequest(string? Endpoint, string? Title, string? Body);
+public record SaveWeeklyPushRequest(bool Enabled, string? TimeZone, string? Lang);
 public record SaveReminderRequest(bool Enabled, string? Time, string? TimeZone, string? Lang);
 public record ImportWorkoutsRequest(string? Csv, string? Unit, string? TimeZone, bool DryRun);

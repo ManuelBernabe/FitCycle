@@ -142,6 +142,23 @@ export async function cancelRestPush() {
 // The server sends it at the chosen local time on training days (see
 // WorkoutReminderService); it goes to every device of the user with push on.
 
+// ── Weekly summary on Sunday evening ────────────────────────────────────────
+
+export async function getWeeklyPush() {
+  return api.get('/push/weekly');
+}
+
+/** Like saveReminder: turning it on (inside a tap) registers this device. */
+export async function saveWeeklyPush(enabled, lang) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  if (enabled) {
+    const r = await enableDevicePush();
+    if (r !== 'on') return r;
+  }
+  await api.put('/push/weekly', { enabled, timeZone, lang });
+  return enabled ? 'on' : 'off';
+}
+
 export async function getReminder() {
   return api.get('/push/reminder');
 }

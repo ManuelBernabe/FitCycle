@@ -61,6 +61,45 @@ public class WorkoutReminderE2ETests : IClassFixture<FitCycleApiFactory>
     }
 
     [Fact]
+    public async Task Weekly_summary_goes_out_on_sunday_evening_once()
+    {
+        var fake = new FakeSender();
+        using var app = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPushSender>(fake)));
+        var (c, _) = await NewUser(app);
+        var endpoint = "https://web.push.apple.com/week-" + Guid.NewGuid().ToString("N");
+        await Subscribe(c, endpoint);
+
+        // Wednesday 9 Jan 2030, 18:00 Madrid: one workout that week.
+        var wed = new DateTime(2030, 1, 9, 17, 0, 0, DateTimeKind.Utc);
+        Assert.True((await c.PostAsJsonAsync("/workouts", new
+        {
+            day = 3, startedAt = wed.AddMinutes(-45), completedAt = wed,
+            exercises = new[] { new { exerciseId = 1, exerciseName = "Press banca", sets = 3, reps = 8, weight = 60m, muscleGroupName = "Pecho", setDetails = "" } },
+        })).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync("/push/weekly", new { enabled = true, timeZone = "Europe/Madrid", lang = "es" })).StatusCode);
+
+        var svc = app.Services.GetRequiredService<WorkoutReminderService>();
+        var sunday = new DateTime(2030, 1, 13, 0, 0, 0, DateTimeKind.Utc);
+        int Mine() => fake.Sent.Count(s => s.Endpoint == endpoint);
+
+        await svc.RunOnceAsync(sunday.AddHours(18).AddMinutes(55), default); // 19:55 local
+        Assert.Equal(0, Mine());
+        await svc.RunOnceAsync(sunday.AddHours(19).AddMinutes(1), default);  // 20:01 local
+        Assert.Equal(1, Mine());
+        using (var doc = JsonDocument.Parse(fake.Sent.Last(s => s.Endpoint == endpoint).Payload))
+        {
+            Assert.Equal("Tu semana: 1 entreno", doc.RootElement.GetProperty("title").GetString());
+            Assert.StartsWith("3 series · 1.440 kg.", doc.RootElement.GetProperty("body").GetString());
+            Assert.Equal("/#week/2030-01-07", doc.RootElement.GetProperty("url").GetString());
+        }
+        await svc.RunOnceAsync(sunday.AddHours(21), default); // later that evening: once is enough
+        Assert.Equal(1, Mine());
+        // The daily reminder is off: nothing on Monday morning.
+        await svc.RunOnceAsync(sunday.AddDays(1).AddHours(17), default);
+        Assert.Equal(1, Mine());
+    }
+
+    [Fact]
     public async Task Settings_round_trip_and_validation()
     {
         using var app = _factory.WithWebHostBuilder(_ => { });

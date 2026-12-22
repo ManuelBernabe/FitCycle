@@ -5,7 +5,7 @@ import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { showAlert, showConfirm, getTheme, setTheme, escapeHtml } from '../utils.js';
 import { startImport } from './import-history.js';
-import { pushSupport, isRestPushOn, enableRestPush, disableRestPush, sendTestPush, getReminder, saveReminder } from '../push.js';
+import { pushSupport, isRestPushOn, enableRestPush, disableRestPush, sendTestPush, getReminder, saveReminder, getWeeklyPush, saveWeeklyPush } from '../push.js';
 
 let allUsers = [];
 
@@ -101,6 +101,33 @@ function mountReminderSetting() {
   };
   box.addEventListener('change', save); // inside the tap: iOS shows the permission prompt
   timeInput.addEventListener('change', () => { if (box.checked) save(); });
+}
+
+function mountWeeklySetting() {
+  const box = document.getElementById('weekly-setting');
+  const status = document.getElementById('weekly-status');
+  if (!box || !status) return;
+  const showHint = (msg, ok = false) => {
+    status.textContent = msg || '';
+    status.classList.toggle('ok', ok);
+  };
+  if (pushSupport() !== 'ok') showHint(restPushHint());
+  getWeeklyPush().then(r => {
+    box.checked = !!r?.enabled && pushSupport() === 'ok';
+    if (box.checked) showHint(t('WeeklyPushOn'), true);
+  }).catch(() => { /* offline */ });
+  box.addEventListener('change', async () => { // inside the tap: iOS shows the permission prompt
+    box.disabled = true;
+    try {
+      const r = await saveWeeklyPush(box.checked, currentLanguage());
+      box.checked = r === 'on';
+      showHint(r === 'on' ? t('WeeklyPushOn') : r === 'off' ? '' : r === 'denied' ? t('RestPushDenied') : restPushHint(), r === 'on');
+    } catch (err) {
+      showHint(t('ErrorFmt', err.message));
+    } finally {
+      box.disabled = pushSupport() !== 'ok';
+    }
+  });
 }
 
 export function render() {
@@ -231,6 +258,20 @@ export function render() {
             <input type="time" id="reminder-time" value="18:00" step="300">
           </div>
           <div id="reminder-status" class="restpush-status"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Weekly summary push (Sunday evening) -->
+        <div class="account-section">
+          <label class="warmup-setting">
+            <input type="checkbox" id="weekly-setting" ${pushSupport() !== 'ok' ? 'disabled' : ''}>
+            <span>
+              <span style="font-size:15px;font-weight:bold;display:block;">${t('WeeklyPushSetting')}</span>
+              <span style="font-size:13px;color:var(--text-light);">${t('WeeklyPushSettingDesc')}</span>
+            </span>
+          </label>
+          <div id="weekly-status" class="restpush-status"></div>
         </div>
 
         <div class="divider"></div>
@@ -369,6 +410,7 @@ export async function mount() {
 
   mountRestPushSetting();
   mountReminderSetting();
+  mountWeeklySetting();
 
   // Language change
   document.getElementById('account-lang-select')?.addEventListener('change', (e) => {

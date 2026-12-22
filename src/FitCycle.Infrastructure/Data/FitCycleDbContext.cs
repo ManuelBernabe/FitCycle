@@ -178,6 +178,7 @@ public class FitCycleDbContext : DbContext
             e.Property(r => r.TimeZone).IsRequired().HasMaxLength(64);
             e.Property(r => r.Lang).IsRequired().HasMaxLength(5);
             e.Property(r => r.LastHandledDate).HasMaxLength(10);
+            e.Property(r => r.WeeklyLastWeek).HasMaxLength(10);
         });
 
         modelBuilder.Entity<SharedRoutineEntity>(e =>

@@ -17,5 +17,9 @@ public class WorkoutReminderEntity
     public string Lang { get; set; } = "es";
     /// <summary>Local date ("yyyy-MM-dd") the reminder was last handled (sent or skipped).</summary>
     public string? LastHandledDate { get; set; }
+    /// <summary>Weekly summary push on Sunday evening (local time), independent of <see cref="Enabled"/>.</summary>
+    public bool WeeklyEnabled { get; set; }
+    /// <summary>Monday ("yyyy-MM-dd") of the last week whose summary was handled.</summary>
+    public string? WeeklyLastWeek { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

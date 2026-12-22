@@ -42,6 +42,7 @@ const ROUTES = [
   ['admin', '.page-content'],
   ['tutorial', '#tut-1'],
   ['share/nolinkhere', '#share-page .empty-state'],
+  ['week', '#week-page .week-nav'],
 ];
 
 // Console errors that are expected in a headless test browser.
