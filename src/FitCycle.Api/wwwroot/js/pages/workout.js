@@ -4,7 +4,7 @@ import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } f
 import { api } from '../api.js';
 import { offline } from '../offline.js';
 import { auth } from '../auth.js';
-import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal } from '../utils.js';
+import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal, isTimedSet, fmtSecs } from '../utils.js';
 import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
 let dayNum = 0;
@@ -158,7 +158,10 @@ export async function mount(params) {
       if (!Array.isArray(setDetails) || setDetails.length === 0) {
         setDetails = Array.from({ length: sets }, () => ({ reps, weight, tempoPos: 0, tempoNeg: 0, grip: '' }));
       } else {
-        setDetails = setDetails.map(s => ({ reps: s.reps || 12, weight: s.weight || 0, tempoPos: s.tempoPos || 0, tempoNeg: s.tempoNeg || 0, grip: s.grip || '' }));
+        // Timed sets carry `secs` (hold time) and no reps.
+        setDetails = setDetails.map(s => isTimedSet(s)
+          ? { reps: 0, secs: Math.round(Number(s.secs)), weight: s.weight || 0, tempoPos: 0, tempoNeg: 0, grip: '' }
+          : { reps: s.reps || 12, weight: s.weight || 0, tempoPos: s.tempoPos || 0, tempoNeg: s.tempoNeg || 0, grip: s.grip || '' });
       }
       const supersetGroup = ex.supersetGroup || ex.SupersetGroup || 0;
       const notes = ex.notes || ex.Notes || '';
@@ -329,6 +332,7 @@ export async function mount(params) {
 }
 
 export function destroy() {
+  stopHold();
   stopWatchSync();
   stopTimer();
   stopTempoMetronome();
@@ -394,6 +398,8 @@ function renderExercise() {
   const exImage = ex.imageUrl || ex.ImageUrl || '';
   const totalSets = ex.setDetails.length;
   const currentSetData = ex.setDetails[currentSet] || { reps: 12, weight: 0, tempoPos: 0, tempoNeg: 0, grip: '' };
+  const timed = isTimedSet(currentSetData);
+  if (hold && (hold.idx !== currentIndex || hold.set !== currentSet)) stopHold();
   // Pre-fill weight from previous set if current set has no weight yet
   if (currentSetData.weight === 0 && currentSet > 0) {
     const prevSet = ex.setDetails[currentSet - 1];
@@ -414,7 +420,7 @@ function renderExercise() {
 
   const setDots = ex.setDetails.map((s, i) => {
     const cls = i < currentSet ? 'done' : (i === currentSet ? 'current' : '');
-    return `<div class="set-dot ${cls}" title="S${i + 1}: ${s.reps}r / ${s.weight}kg"></div>`;
+    return `<div class="set-dot ${cls}" title="S${i + 1}: ${isTimedSet(s) ? fmtSecs(s.secs) : s.reps + 'r'} / ${s.weight}kg"></div>`;
   }).join('');
 
   // Default rest stays at the user's setting (1 min by default).
@@ -510,34 +516,41 @@ function renderExercise() {
         <div class="wk-col-sets">
         <div class="set-indicator" style="margin:6px 0;">${setDots}</div>
 
-        ${currentSet === 0 ? `<div id="warmup-box">${buildWarmupBox(ex, currentSetData.weight)}</div>` : ''}
+        ${currentSet === 0 && !timed ? `<div id="warmup-box">${buildWarmupBox(ex, currentSetData.weight)}</div>` : ''}
 
         <div style="background:var(--surface-2);border-radius:10px;padding:8px 12px;margin:0 auto;max-width:300px;">
           <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;">
             ${t('SetN', currentSet + 1, totalSets)}
           </div>
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
-            <div>
+            ${timed ? `<div>
+              <div style="font-size:10px;color:gray;">${t('TimeLabel')}</div>
+              <select id="workout-secs"
+                style="width:80px;font-size:18px;font-weight:bold;text-align:center;border:1px solid var(--border);border-radius:8px;padding:5px;background:var(--card-bg);">
+                ${buildWorkoutSecsOptions(Number(currentSetData.secs) || 30)}
+              </select>
+            </div>` : `<div>
               <div style="font-size:10px;color:gray;">${t('Reps')}</div>
               <select id="workout-reps"
                 style="width:64px;font-size:18px;font-weight:bold;text-align:center;border:1px solid var(--border);border-radius:8px;padding:5px;background:var(--card-bg);">
                 ${buildWorkoutRepsOptions(currentSetData.reps)}
               </select>
-            </div>
+            </div>`}
             <div style="font-size:20px;font-weight:bold;color:var(--text-muted);">x</div>
             <div style="position:relative;">
               <div style="font-size:10px;color:gray;">kg</div>
               <input type="number" id="workout-weight" list="workout-weight-options"
                 step="any" min="0" max="500" value="${currentSetData.weight}"
                 inputmode="decimal"
-                style="width:88px;font-size:18px;font-weight:bold;text-align:center;border-radius:8px;padding:5px;background:var(--card-bg);border:${currentSetData.weight > 0 ? '1px solid var(--border)' : '2px solid var(--accent)'};"
-                title="${currentSetData.weight > 0 ? '' : t('EnterWeightHint')}">
+                style="width:88px;font-size:18px;font-weight:bold;text-align:center;border-radius:8px;padding:5px;background:var(--card-bg);border:${currentSetData.weight > 0 || timed ? '1px solid var(--border)' : '2px solid var(--accent)'};"
+                title="${currentSetData.weight > 0 || timed ? '' : t('EnterWeightHint')}">
               <span id="weight-saved-badge" style="position:absolute;right:-6px;top:-2px;background:#28a745;color:#fff;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;">&#10003;</span>
               <datalist id="workout-weight-options">${buildWorkoutWeightOptions(currentSetData.weight)}</datalist>
             </div>
             <button id="plate-calc-btn" title="${t('PlateCalc')}"
               style="align-self:flex-end;width:36px;height:36px;flex-shrink:0;border:1px solid var(--primary-light);border-radius:8px;background:var(--primary-faint);font-size:17px;line-height:1;padding:0;cursor:pointer;">🏋️</button>
           </div>
+          ${timed ? `<button type="button" id="hold-btn" class="hold-btn">${holdLabel(Number(currentSetData.secs) || 30)}</button>` : ''}
           <div class="rir-row">
             <span class="rir-label" title="${t('RirTooltip')}">${t('RirLabel')}</span>
             <div id="rir-chips" class="rir-chips" role="group" aria-label="${t('RirTooltip')}">
@@ -785,6 +798,9 @@ function renderExercise() {
   // cover most paths but mobile browsers sometimes skip `change` when the user just blurs.
   document.getElementById('workout-weight')?.addEventListener('blur', () => { saveCurrentSetValues(); saveProgress(); });
   document.getElementById('workout-reps')?.addEventListener('change', () => { saveCurrentSetValues(); saveProgress(); });
+  document.getElementById('workout-secs')?.addEventListener('change', () => { stopHold(); saveCurrentSetValues(); saveProgress(); paintHold(); });
+  document.getElementById('hold-btn')?.addEventListener('click', onHoldClick);
+  paintHold();
 
   document.getElementById('workout-notes-toggle')?.addEventListener('click', () => {
     const body = document.getElementById('workout-notes-body');
@@ -873,6 +889,102 @@ function suggestSetWeight(exercise, setIdx) {
   return { lastW, lastR, lastRir, completed, target };
 }
 
+// ── Timed sets: hold countdown ──
+// Plank, farmer walk… are held for `secs` instead of counted in reps. The button runs a
+// 3-second "get in position" countdown, then the hold; at 0 it beeps + vibrates and keeps
+// the planned time. Stopping early records the seconds actually held. Wall-clock based,
+// so a throttled interval (screen dimmed) can't drift.
+const HOLD_SECS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180, 240, 300];
+const HOLD_READY = 3;
+let hold = null; // { idx, set, phase: 'ready'|'hold'|'done', readyEndsAt, startedAt, total, held, interval }
+
+function buildWorkoutSecsOptions(selected) {
+  const vals = HOLD_SECS.includes(selected) || !(selected > 0) ? HOLD_SECS : [...HOLD_SECS, selected].sort((a, b) => a - b);
+  return vals.map(v => `<option value="${v}" ${v === selected ? 'selected' : ''}>${fmtSecs(v)}</option>`).join('');
+}
+
+function stopHold() {
+  if (hold?.interval) clearInterval(hold.interval);
+  hold = null;
+}
+
+function holdLabel(secs) {
+  if (!hold || hold.idx !== currentIndex || hold.set !== currentSet) return `▶ ${t('HoldStart', fmtSecs(secs))}`;
+  const now = Date.now();
+  if (hold.phase === 'ready') return `${t('HoldGetReady')} ${Math.max(1, Math.ceil((hold.readyEndsAt - now) / 1000))}`;
+  if (hold.phase === 'hold') {
+    const left = Math.max(0, hold.total - (now - hold.startedAt) / 1000);
+    return `<span class="hold-count">${fmtSecs(Math.ceil(left))}</span> <span class="hold-stop">■ ${t('HoldStop')}</span>`;
+  }
+  return `✓ ${t('HoldDone', fmtSecs(hold.held))}`;
+}
+
+function paintHold() {
+  const btn = document.getElementById('hold-btn');
+  if (!btn) return;
+  const sd = exercises[currentIndex]?.setDetails?.[currentSet];
+  btn.innerHTML = holdLabel(Number(sd?.secs) || 0);
+  btn.className = `hold-btn${hold && hold.idx === currentIndex && hold.set === currentSet ? ' ' + hold.phase : ''}`;
+}
+
+function setHeldSecs(secs) {
+  const sd = exercises[currentIndex]?.setDetails?.[currentSet];
+  if (!sd) return;
+  sd.secs = Math.max(1, Math.round(secs));
+  const sel = document.getElementById('workout-secs');
+  if (sel) sel.innerHTML = buildWorkoutSecsOptions(sd.secs);
+  saveProgress();
+}
+
+function holdTick() {
+  if (!hold) return;
+  const now = Date.now();
+  if (hold.phase === 'ready' && now >= hold.readyEndsAt) {
+    hold.phase = 'hold';
+    hold.startedAt = hold.readyEndsAt;
+    restBeep(660, 0, 180);
+    haptic('tap');
+  } else if (hold.phase === 'ready') {
+    const n = Math.ceil((hold.readyEndsAt - now) / 1000);
+    if (n !== hold.lastReadyBeep) { hold.lastReadyBeep = n; restBeep(440, 0, 90, 0.3); }
+  }
+  if (hold.phase === 'hold' && (now - hold.startedAt) / 1000 >= hold.total) {
+    clearInterval(hold.interval);
+    hold.interval = null;
+    hold.phase = 'done';
+    hold.held = hold.total;
+    restBeep(880, 0, 220);
+    restBeep(880, 0.3, 220);
+    restBeep(1175, 0.6, 400);
+    haptic('success');
+  }
+  paintHold();
+}
+
+function onHoldClick() {
+  unlockRestAudio(); // inside the tap, so iOS lets the beeps through
+  const sd = exercises[currentIndex]?.setDetails?.[currentSet];
+  if (!sd) return;
+  const mine = hold && hold.idx === currentIndex && hold.set === currentSet;
+  if (mine && hold.phase === 'hold') {
+    const held = (Date.now() - hold.startedAt) / 1000;
+    clearInterval(hold.interval);
+    hold.interval = null;
+    hold.phase = 'done';
+    hold.held = Math.max(1, Math.round(held));
+    setHeldSecs(hold.held);
+    haptic('tap');
+    paintHold();
+    return;
+  }
+  if (mine && hold.phase === 'ready') { stopHold(); paintHold(); return; }
+  saveCurrentSetValues();
+  stopHold();
+  hold = { idx: currentIndex, set: currentSet, phase: 'ready', readyEndsAt: Date.now() + HOLD_READY * 1000, total: Number(sd.secs) || 30, held: 0 };
+  hold.interval = setInterval(holdTick, 200);
+  holdTick();
+}
+
 // ── Effort per set (RIR = reps in reserve) ──
 // Optional: stored on the set as rir 0-4 (4 means "4 or more"). Saved with the workout's
 // setDetails, so history/summary show it and next session's hint uses it.
@@ -921,6 +1033,12 @@ function saveCurrentSetValues() {
   if (!ex) return;
   const sd = ex.setDetails[currentSet];
   if (!sd) return;
+
+  const secsEl = document.getElementById('workout-secs');
+  if (secsEl && isTimedSet(sd)) {
+    const secs = parseInt(secsEl.value, 10);
+    if (Number.isFinite(secs) && secs > 0) sd.secs = secs;
+  }
 
   const repsEl = document.getElementById('workout-reps');
   if (repsEl) {
@@ -1137,6 +1255,7 @@ function buildWatchSteps() {
       reps: Number(sd.reps) || 0,
       weight: Number(sd.weight) || 0,
       lastOfExercise: p.set >= ex.setDetails.length - 1,
+      secs: isTimedSet(sd) ? Math.round(Number(sd.secs)) : 0,
     };
   });
   return { steps, cursor: Math.max(0, cursor) };
@@ -1640,7 +1759,7 @@ async function showExerciseHistoryModal() {
       let sets = [];
       try { sets = r.setDetails ? JSON.parse(r.setDetails) : []; } catch { /* legacy row */ }
       const chips = (sets.length > 0 ? sets : [{ weight: r.weight, reps: r.reps }]).map(s =>
-        `<span style="white-space:nowrap;background:var(--primary-faint);color:var(--primary);border-radius:6px;padding:2px 7px;font-weight:600;">${(parseFloat(s.weight) || 0) > 0 ? s.weight : '–'} kg × ${s.reps}${isRir(s.rir) ? ` <span style="opacity:.75;font-weight:500;">RIR ${rirText(s.rir)}</span>` : ''}</span>`
+        `<span style="white-space:nowrap;background:var(--primary-faint);color:var(--primary);border-radius:6px;padding:2px 7px;font-weight:600;">${isTimedSet(s) ? fmtSecs(s.secs) + ((parseFloat(s.weight) || 0) > 0 ? ` × ${s.weight} kg` : '') : `${(parseFloat(s.weight) || 0) > 0 ? s.weight : '–'} kg × ${s.reps}`}${isRir(s.rir) ? ` <span style="opacity:.75;font-weight:500;">RIR ${rirText(s.rir)}</span>` : ''}</span>`
       ).join(' ');
       const d = new Date(r.date);
       return `
@@ -1675,11 +1794,13 @@ function showRestOverlay(totalSeconds) {
   if (nxSet) {
     {
       const pw = Number(nxSet.weight) || 0;
-      pushBody = `${t('NextUp')}: ${exTranslate(nx.exerciseName || nx.ExerciseName || nx.name || nx.Name || '')} · ${t('SetN', currentSet + 1, nx.setDetails.length)} · ${nxSet.reps} reps${pw > 0 ? ` × ${String(pw).replace('.', ',')} kg` : ''}`;
+      pushBody = `${t('NextUp')}: ${exTranslate(nx.exerciseName || nx.ExerciseName || nx.name || nx.Name || '')} · ${t('SetN', currentSet + 1, nx.setDetails.length)} · ${isTimedSet(nxSet) ? fmtSecs(nxSet.secs) : nxSet.reps + ' reps'}${pw > 0 ? ` × ${String(pw).replace('.', ',')} kg` : ''}`;
     }
     const nxName = exTranslate(nx.exerciseName || nx.ExerciseName || nx.name || nx.Name || '');
     const w = Number(nxSet.weight) || 0;
-    const line = w > 0
+    const line = isTimedSet(nxSet)
+      ? `${fmtSecs(nxSet.secs)}${w > 0 ? ` <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">×</span> ${w} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">kg</span>` : ''}`
+      : w > 0
       ? `${nxSet.reps} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">reps ×</span> ${w} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">kg</span>`
       : `${nxSet.reps} <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,0.55);">reps</span>`;
     nextCard = `

@@ -678,7 +678,8 @@ public static class WorkoutEndpoints
                         {
                             hadDetails = true;
                             var reps = ReadNumber(set, "reps");
-                            if (reps is not null && reps < 1) continue;
+                            // A timed set (farmer walk with 32 kg for 40 s) lifted the weight too.
+                            if (reps is not null && reps < 1 && !(ReadNumber(set, "secs") > 0)) continue;
                             if (ReadNumber(set, "weight") is double w) Consider(w);
                         }
                 }

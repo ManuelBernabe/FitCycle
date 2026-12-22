@@ -2890,3 +2890,16 @@ html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summa
 .import-unmatched-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 120px; overflow-y: auto; }
 .import-unmatched-list span { background: var(--surface-2); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
 .import-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+/* ===== Timed sets (plank, farmer walk…) ===== */
+.timed-toggle-row { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--text); cursor: pointer; }
+.timed-toggle-row input { margin-top: 1px; }
+.timed-toggle-row strong { color: var(--primary); }
+.timed-toggle-desc { color: var(--text-muted); }
+.hold-btn { display: block; width: 100%; margin: 10px 0 2px; padding: 12px; border: none; border-radius: 12px; font: inherit; font-size: 17px; font-weight: 800; color: #fff; background: var(--primary); cursor: pointer; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.hold-btn.ready { background: var(--accent); }
+.hold-btn.hold { background: #0B2421; color: var(--lime); }
+.hold-btn.hold .hold-count { font-size: 26px; }
+.hold-btn.hold .hold-stop { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); margin-left: 8px; }
+.hold-btn.done { background: var(--success-faint); color: var(--success-text); border: 1px solid var(--success-border); }
+html.dark .hold-btn.hold { background: #04110F; }

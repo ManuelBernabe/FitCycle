@@ -4,7 +4,8 @@ using System.Globalization;
 namespace FitCycle.Infrastructure.Services;
 
 /// <summary>One stop of the "Next" walk through a workout, as computed by the phone.</summary>
-public record WatchStep(int Ex, int Set, string Name, int SetNo, int TotalSets, int Reps, decimal Weight, bool LastOfExercise);
+/// <param name="Secs">Timed set (plank, farmer walk…): target seconds; 0 = a normal reps set.</param>
+public record WatchStep(int Ex, int Set, string Name, int SetNo, int TotalSets, int Reps, decimal Weight, bool LastOfExercise, int Secs = 0);
 
 /// <summary>
 /// Snapshot the phone publishes while a workout is open. <see cref="Steps"/> is the exact
@@ -195,9 +196,10 @@ public class WatchSessionStore
                 text = L.Finished;
             else
             {
+                var amount = step.Secs > 0 ? FormatSecs(step.Secs) : $"{step.Reps} reps";
                 var line2 = step.Weight > 0
-                    ? $"{string.Format(L.Set, step.SetNo, step.TotalSets)} · {step.Reps} × {step.Weight.ToString("0.##", L.Culture)} kg"
-                    : $"{string.Format(L.Set, step.SetNo, step.TotalSets)} · {step.Reps} reps";
+                    ? $"{string.Format(L.Set, step.SetNo, step.TotalSets)} · {(step.Secs > 0 ? amount : step.Reps.ToString())} × {step.Weight.ToString("0.##", L.Culture)} kg"
+                    : $"{string.Format(L.Set, step.SetNo, step.TotalSets)} · {amount}";
                 text = (prefix is null ? string.Empty : prefix + "\n") + step.Name + "\n" + line2;
             }
             return new WatchCommandResult(true, ok, text, rest, step.Name, step.SetNo, step.TotalSets, step.Reps, step.Weight, state.Finished);
@@ -248,4 +250,7 @@ public class WatchSessionStore
             _ => Es,
         };
     }
+
+    /// <summary>"45 s" under a minute, "1:30" from a minute up.</summary>
+    public static string FormatSecs(int s) => s < 60 ? $"{s} s" : $"{s / 60}:{s % 60:00}";
 }

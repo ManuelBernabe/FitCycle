@@ -4,7 +4,7 @@
 import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
 import { getSuggestions, clearCache } from '../exercises.js';
-import { escapeHtml, showConfirm, showPrompt, showAlert } from '../utils.js';
+import { escapeHtml, showConfirm, showPrompt, showAlert, isTimedSet, fmtSecs } from '../utils.js';
 import { icon } from '../icons.js';
 
 let dayNum = 0;
@@ -78,7 +78,16 @@ function normalizeSetDetails(arr) {
     tempoPos: s.tempoPos || 0,
     tempoNeg: s.tempoNeg || 0,
     grip: s.grip || '',
+    ...(isTimedSet(s) ? { secs: Math.round(Number(s.secs)) } : {}),
   }));
+}
+
+// Hold times offered for timed sets (seconds).
+const SECS_CHOICES = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180, 240, 300];
+
+function buildSecsOptions(selected) {
+  const vals = SECS_CHOICES.includes(selected) || !(selected > 0) ? SECS_CHOICES : [...SECS_CHOICES, selected].sort((a, b) => a - b);
+  return vals.map(v => `<option value="${v}" ${v === selected ? 'selected' : ''}>${fmtSecs(v)}</option>`).join('');
 }
 
 // ── Data Loading ──
@@ -316,7 +325,8 @@ function buildExerciseRows(group, gi) {
       </div>
     `;
 
-    const summaryParts = ex.setDetails.map((s, i) => `S${i + 1}:${s.reps}r/${s.weight > 0 ? s.weight + 'kg' : '-'}`);
+    const timed = ex.setDetails.some(isTimedSet);
+    const summaryParts = ex.setDetails.map((s, i) => `S${i + 1}:${isTimedSet(s) ? fmtSecs(s.secs) : s.reps + 'r'}/${s.weight > 0 ? s.weight + 'kg' : '-'}`);
     const summaryText = summaryParts.join(' · ');
 
     // Tempo/grip badges for summary
@@ -341,9 +351,11 @@ function buildExerciseRows(group, gi) {
     const setRows = ex.setDetails.map((s, si) => `
       <div style="display:flex;align-items:center;gap:4px;margin:2px 0;flex-wrap:wrap;">
         <span style="font-size:11px;color:var(--primary);font-weight:600;min-width:24px;">S${si + 1}</span>
-        <select class="picker-select set-reps-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:48px;font-size:12px;padding:2px;">
+        ${timed ? `<select class="picker-select set-secs-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:62px;font-size:12px;padding:2px;">
+          ${buildSecsOptions(Number(s.secs) || 30)}
+        </select><span style="font-size:10px;color:gray;">×</span>` : `<select class="picker-select set-reps-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:48px;font-size:12px;padding:2px;">
           ${buildPickerOptions(1, 30, s.reps)}
-        </select><span style="font-size:10px;color:gray;">r ×</span>
+        </select><span style="font-size:10px;color:gray;">r ×</span>`}
         <select class="picker-select set-weight-picker" data-gi="${gi}" data-ei="${ei}" data-si="${si}" style="width:56px;font-size:12px;padding:2px;">
           ${buildWeightOptions(s.weight)}
         </select><span style="font-size:10px;color:gray;">kg</span>
@@ -427,6 +439,10 @@ function buildExerciseRows(group, gi) {
                 ${buildAlternateOptions(ex)}
               </select>
             </div>
+            <label class="timed-toggle-row">
+              <input type="checkbox" class="timed-toggle" data-gi="${gi}" data-ei="${ei}" ${timed ? 'checked' : ''}>
+              <span><strong>${t('TimedSets')}</strong> <span class="timed-toggle-desc">${t('TimedSetsDesc')}</span></span>
+            </label>
             <div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
               <span style="font-size:11px;color:var(--primary);font-weight:600;">⏱ ${t('RestBetweenSets')}</span>
               <select class="picker-select rest-picker" data-gi="${gi}" data-ei="${ei}" style="flex:1;min-width:140px;font-size:11px;padding:2px;">
@@ -663,6 +679,24 @@ function attachEvents(container) {
     });
   });
 
+  // Per-set hold time (timed exercises)
+  container.querySelectorAll('.set-secs-picker').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const { gi, ei, si } = parseIndices(sel);
+      groups[gi].exercises[ei].setDetails[si].secs = parseInt(sel.value) || 30;
+      buildUI();
+    });
+  });
+
+  // Reps ⇄ time: a timed exercise stores `secs` on every set (30 s to start with).
+  container.querySelectorAll('.timed-toggle').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const ex = groups[parseInt(chk.dataset.gi)].exercises[parseInt(chk.dataset.ei)];
+      ex.setDetails.forEach(s => { if (chk.checked) s.secs = Number(s.secs) > 0 ? s.secs : 30; else delete s.secs; });
+      buildUI();
+    });
+  });
+
   // Per-exercise rest between sets
   container.querySelectorAll('.rest-picker').forEach(sel => {
     sel.addEventListener('change', () => {
@@ -709,7 +743,7 @@ function attachEvents(container) {
       const ei = parseInt(btn.dataset.ei);
       const ex = groups[gi].exercises[ei];
       const lastSet = ex.setDetails[ex.setDetails.length - 1] || { reps: 12, weight: 0, tempoPos: 0, tempoNeg: 0, grip: '' };
-      ex.setDetails.push({ reps: lastSet.reps, weight: lastSet.weight, tempoPos: lastSet.tempoPos || 0, tempoNeg: lastSet.tempoNeg || 0, grip: lastSet.grip || '' });
+      ex.setDetails.push({ reps: lastSet.reps, weight: lastSet.weight, tempoPos: lastSet.tempoPos || 0, tempoNeg: lastSet.tempoNeg || 0, grip: lastSet.grip || '', ...(isTimedSet(lastSet) ? { secs: lastSet.secs } : {}) });
       syncSummaryFromDetails(gi, ei);
       buildUI();
     });

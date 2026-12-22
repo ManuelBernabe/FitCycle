@@ -2,7 +2,7 @@
 
 import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
-import { escapeHtml, showAlert } from '../utils.js';
+import { escapeHtml, showAlert, isTimedSet, fmtSecs } from '../utils.js';
 import { renderShareCard, shareImage } from '../share-card.js';
 
 export function render() {
@@ -82,7 +82,7 @@ export function render() {
             let details = null;
             try { if (ex.setDetails) details = typeof ex.setDetails === 'string' ? JSON.parse(ex.setDetails) : ex.setDetails; } catch (e) { /* */ }
             if (Array.isArray(details) && details.length > 0) {
-              setInfo = details.map((s, i) => `S${i + 1}: ${s.reps}r x ${s.weight > 0 ? '<span class="weight-val">' + s.weight + 'kg</span>' : '-'}${Number.isInteger(s.rir) ? ` <span class="text-muted">RIR ${s.rir >= 4 ? '4+' : s.rir}</span>` : ''}`).join(' | ');
+              setInfo = details.map((s, i) => `S${i + 1}: ${isTimedSet(s) ? fmtSecs(s.secs) : s.reps + 'r'} x ${s.weight > 0 ? '<span class="weight-val">' + s.weight + 'kg</span>' : '-'}${Number.isInteger(s.rir) ? ` <span class="text-muted">RIR ${s.rir >= 4 ? '4+' : s.rir}</span>` : ''}`).join(' | ');
             } else {
               const weightStr = (ex.weight || 0) > 0 ? ` @ ${ex.weight} ${t('WeightKg')}` : '';
               setInfo = `${t('SetsRepsFormat', ex.sets, ex.reps)}${(ex.weight || 0) > 0 ? ' @ <span class="weight-val">' + ex.weight + ' ' + t('WeightKg') + '</span>' : ''}`;

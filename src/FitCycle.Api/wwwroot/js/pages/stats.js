@@ -2,7 +2,7 @@
 
 import { t, dayName, exerciseName as exTranslate, muscleGroup as mgTranslate } from '../l10n.js';
 import { api } from '../api.js';
-import { escapeHtml, calculateStreak, skeleton } from '../utils.js';
+import { escapeHtml, calculateStreak, skeleton, isTimedSet, fmtSecs } from '../utils.js';
 import { mountHeatmap } from './heatmap.js';
 import { mountOneRm, selectOneRmExercise } from './onerm.js';
 
@@ -400,7 +400,7 @@ export async function mount() {
           let setChips = '';
           if (Array.isArray(details) && details.length > 0) {
             setChips = details.map(s =>
-              `<span style="background:${c}18;color:${c};border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap;">${s.weight > 0 ? s.weight + ' ' + t('WeightKg') + ' × ' : ''}${s.reps}${Number.isInteger(s.rir) ? ' · RIR ' + (s.rir >= 4 ? '4+' : s.rir) : ''}</span>`
+              `<span style="background:${c}18;color:${c};border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap;">${isTimedSet(s) ? fmtSecs(s.secs) + (s.weight > 0 ? ' × ' + s.weight + ' ' + t('WeightKg') : '') : (s.weight > 0 ? s.weight + ' ' + t('WeightKg') + ' × ' : '') + s.reps}${Number.isInteger(s.rir) ? ' · RIR ' + (s.rir >= 4 ? '4+' : s.rir) : ''}</span>`
             ).join('');
           } else {
             const logSets = log.sets || log.Sets || 0;

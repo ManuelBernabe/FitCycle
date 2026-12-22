@@ -78,4 +78,17 @@ public class SetDetailsNormalizationTests
             SqliteRoutineRepository.NormalizeSetDetails(null, legacySets: 9999, legacyReps: 12, legacyWeight: 0m);
         Assert.True(sets <= 30, $"Expected sets <= 30, got {sets}");
     }
+
+    [Fact]
+    public void Timed_Sets_Keep_Their_Hold_Time()
+    {
+        var (json, _, _, _) = SqliteRoutineRepository.NormalizeSetDetails(
+            "[{\"reps\":12,\"weight\":0,\"secs\":45},{\"reps\":12,\"weight\":20,\"secs\":2},{\"reps\":8,\"weight\":60}]",
+            legacySets: 3, legacyReps: 12, legacyWeight: 0m);
+        var sets = JsonSerializer.Deserialize<List<SqliteRoutineRepository.SetEntry>>(json)!;
+        Assert.Equal(45, sets[0].secs);
+        Assert.Null(sets[1].secs); // under 5 s is not a timed set
+        Assert.Null(sets[2].secs);
+        Assert.DoesNotContain("\"secs\":null", json); // normal sets carry no secs field
+    }
 }

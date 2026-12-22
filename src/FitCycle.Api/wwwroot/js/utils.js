@@ -264,6 +264,28 @@ export function showPrompt(msg, placeholder = '') {
   });
 }
 
+// ── Timed sets (plank, farmer walk…) ──
+// A set with `secs` > 0 is held for that time instead of counted in reps (reps stays 0
+// in the saved workout, so 1RM/PR-by-reps math leaves it out on its own).
+
+export function isTimedSet(s) {
+  return Number(s?.secs) > 0;
+}
+
+/** "45 s" under a minute, "1:30" from a minute up. */
+export function fmtSecs(secs) {
+  const s = Math.max(0, Math.round(Number(secs) || 0));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Short label of one logged set: "8 × 60 kg", "45 s", "1:00 × 24 kg". */
+export function setLabel(s) {
+  const w = parseFloat(s?.weight) || 0;
+  const amount = isTimedSet(s) ? fmtSecs(s.secs) : `${Number(s?.reps) || 0}`;
+  if (isTimedSet(s)) return w > 0 ? `${amount} × ${w.toLocaleString()} kg` : amount;
+  return w > 0 ? `${w.toLocaleString()} kg × ${amount}` : `– kg × ${amount}`;
+}
+
 // ── 1RM Calculator (Epley formula) ──
 
 /**

@@ -207,6 +207,7 @@ export function render() {
           ${tip(t('TutWorkoutTip3'), 'var(--warning-faint)', 'var(--warning-text)')}
           ${tip(t('TutWorkoutTip4'), 'var(--success-faint)', 'var(--success-text)')}
           ${tip(t('TutRestPerExerciseTip'), 'var(--success-faint)', 'var(--success-text)')}
+          ${tip(t('TutTimedTip'))}
           ${tip(t('TutWorkoutTip5'), 'var(--warning-faint)', 'var(--warning-text)')}
           ${tip(t('TutWorkoutTip6'), 'var(--primary-faint)', 'var(--primary)')}
           ${tip(t('TutWorkoutTip7'), 'var(--info-faint)', 'var(--info)')}

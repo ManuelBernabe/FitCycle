@@ -665,6 +665,9 @@ public class SqliteRoutineRepository : IRoutineRepository
             if (s.tempoPos < 0) s.tempoPos = 0;
             if (s.tempoNeg < 0) s.tempoNeg = 0;
             s.grip ??= "";
+            // Timed set (plank, farmer walk…): hold time in seconds, 5 s – 30 min. Anything
+            // else means a normal reps set and the field is dropped from the JSON.
+            s.secs = s.secs is int secs && secs >= 5 ? Math.Min(secs, 1800) : null;
         }
 
         var mainReps = parsed[0].reps;
@@ -681,5 +684,7 @@ public class SqliteRoutineRepository : IRoutineRepository
         public int tempoPos { get; set; }
         public int tempoNeg { get; set; }
         public string? grip { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public int? secs { get; set; }
     }
 }

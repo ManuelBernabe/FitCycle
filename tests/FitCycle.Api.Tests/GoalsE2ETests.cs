@@ -145,3 +145,32 @@ public class GoalsE2ETests : IClassFixture<FitCycleApiFactory>
         Assert.Empty((await c.GetFromJsonAsync<JsonElement>("/goals")).EnumerateArray());
     }
 }
+
+public class TimedGoalTests : IClassFixture<FitCycleApiFactory>
+{
+    private readonly FitCycleApiFactory _factory;
+    public TimedGoalTests(FitCycleApiFactory factory) => _factory = factory;
+
+    [Fact]
+    public async Task Weight_held_in_a_timed_set_counts_for_a_lift_goal()
+    {
+        var c = _factory.CreateClient();
+        var login = await c.PostAsJsonAsync("/auth/login", new { username = "admin", password = "Admin123!" });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            JsonDocument.Parse(await login.Content.ReadAsStringAsync()).RootElement.GetProperty("accessToken").GetString());
+        var name = "Farmer walk " + Guid.NewGuid().ToString("N")[..6];
+        var now = DateTime.UtcNow;
+        var res = await c.PostAsJsonAsync("/workouts", new
+        {
+            day = (int)now.DayOfWeek, startedAt = now.AddMinutes(-30), completedAt = now,
+            exercises = new[] { new { exerciseId = 0, exerciseName = name, sets = 1, reps = 0, weight = 32m, muscleGroupName = "", setDetails = "[{\"reps\":0,\"weight\":32,\"secs\":40}]" } },
+        });
+        Assert.True(res.IsSuccessStatusCode);
+        var created = await c.PostAsJsonAsync("/goals", new { kind = "lift", exerciseName = name, target = 40 });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetInt32();
+        var goal = (await c.GetFromJsonAsync<JsonElement>("/goals")).EnumerateArray().Single(g => g.GetProperty("id").GetInt32() == id);
+        Assert.Equal(32, goal.GetProperty("current").GetDouble());
+        await c.DeleteAsync($"/goals/{id}");
+    }
+}

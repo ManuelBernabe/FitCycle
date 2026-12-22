@@ -134,3 +134,14 @@ public class LastWeightsFallbackE2ETests : IClassFixture<FitCycleApiFactory>
         Assert.Equal(2, body.GetProperty("latestByExercise").GetArrayLength());
     }
 }
+
+public class TimedSetTests
+{
+    [Fact]
+    public void Timed_sets_stay_out_of_1rm_and_read_well_on_the_watch()
+    {
+        Assert.Null(FitCycle.Api.Endpoints.WorkoutEndpoints.BestSetOneRm("[{\"reps\":0,\"weight\":24,\"secs\":60}]", 0, 24));
+        Assert.Equal("45 s", FitCycle.Infrastructure.Services.WatchSessionStore.FormatSecs(45));
+        Assert.Equal("1:30", FitCycle.Infrastructure.Services.WatchSessionStore.FormatSecs(90));
+    }
+}

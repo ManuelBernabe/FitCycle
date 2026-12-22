@@ -4,7 +4,7 @@ import { t, dayName, muscleGroup, exerciseName as exTranslate, currentLanguage }
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { offline } from '../offline.js';
-import { escapeHtml, showAlert, showConfirm, skeleton } from '../utils.js';
+import { escapeHtml, showAlert, showConfirm, skeleton, isTimedSet, fmtSecs } from '../utils.js';
 import { icon } from '../icons.js';
 
 let weekData = null;
@@ -85,13 +85,15 @@ function renderDays(container) {
 
       if (Array.isArray(details) && details.length > 0) {
         const hasVaryingWeight = new Set(details.map(s => s.weight)).size > 1;
+        const amount = isTimedSet(details[0]) ? fmtSecs(details[0].secs) : `${details[0].reps}`;
+        const amountR = isTimedSet(details[0]) ? ` ${amount}` : `${amount}r`;
         if (hasVaryingWeight) {
           // Show per-set weights compactly
           setInfo = details.map(s => `${s.weight > 0 ? '<span class="weight-val">' + s.weight + 'kg</span>' : '-'}`).join('/');
-          setInfo = `<span class="exercise-meta">${details.length}S ${details[0].reps}r [${setInfo}]</span>`;
+          setInfo = `<span class="exercise-meta">${details.length}S ${amountR} [${setInfo}]</span>`;
         } else {
           const w = details[0].weight || weight;
-          setInfo = `<span class="exercise-meta">${details.length}x${details[0].reps}${w > 0 ? ' @<span class="weight-val">' + w + 'kg</span>' : ''}</span>`;
+          setInfo = `<span class="exercise-meta">${details.length}x${amount}${w > 0 ? ' @<span class="weight-val">' + w + 'kg</span>' : ''}</span>`;
         }
       } else {
         const weightStr = weight > 0 ? ` @${weight}kg` : '';
