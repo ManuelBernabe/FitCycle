@@ -8,6 +8,7 @@ import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal, i
 import { getPlateaus, plateauChip, showPlateauAdvice } from './plateaus.js';
 import { pickExercise, askSwapScope, lastSetsOf, invalidatePickerCache } from './exercise-picker.js';
 import { getDeload, deloadWeight, deloadSets } from '../deload.js';
+import { isBodyweightExercise, setLoad, showPrompt } from '../utils.js';
 import { icon as lineIcon } from '../icons.js';
 import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
@@ -15,6 +16,60 @@ let dayNum = 0;
 // Free workout (#workout/free): no routine day, exercises are added on the fly.
 let freeMode = false;
 let deload = null; // the deload-week state when it's on this week, else null
+let bodyWeight = Number(localStorage.getItem('fc_bodyweight')) || 0; // latest body weight (kg) for pull-ups, dips…
+
+/** Latest body weight from Measurements (background; cached for offline). */
+async function loadBodyWeight() {
+  try {
+    const list = await api.get('/measurements');
+    const latest = (Array.isArray(list) ? list : []).find(m => Number(m.weight ?? m.Weight) > 0);
+    if (latest) {
+      bodyWeight = Number(latest.weight ?? latest.Weight);
+      localStorage.setItem('fc_bodyweight', String(bodyWeight));
+      paintBodyweight();
+    }
+  } catch { /* offline: keep the cached value */ }
+}
+
+function rawExName(ex) {
+  return ex?.exerciseName || ex?.ExerciseName || ex?.name || ex?.Name || '';
+}
+
+/** True when the current exercise is body-weight (and the set is reps, not a hold). */
+function isBwSet(ex, sd) {
+  return !!ex && !isTimedSet(sd || {}) && isBodyweightExercise(rawExName(ex));
+}
+
+function bodyweightChip() {
+  return bodyWeight > 0
+    ? `<button type="button" id="bw-chip" class="bw-chip" title="${t('BodyweightEdit')}">+ ${Number(bodyWeight).toLocaleString()} kg ${t('BodyweightOwn')}</button>`
+    : `<button type="button" id="bw-chip" class="bw-chip missing">${t('BodyweightAsk')}</button>`;
+}
+
+function paintBodyweight() {
+  const ex = exercises[currentIndex];
+  const sd = ex?.setDetails?.[currentSet];
+  const slot = document.getElementById('bw-slot');
+  if (slot) slot.innerHTML = isBwSet(ex, sd) ? bodyweightChip() : '';
+  const badge = document.querySelector('.one-rm-badge');
+  if (badge && isBwSet(ex, sd)) {
+    const oneRM = estimate1RM((Number(sd.weight) || 0) + bodyWeight, sd.reps);
+    if (oneRM > 0) badge.textContent = `${t('OneRM')}: ${oneRM} kg`;
+  }
+}
+
+async function onBodyweightChip() {
+  const v = await showPrompt(t('BodyweightPrompt'), bodyWeight > 0 ? String(bodyWeight).replace('.', ',') : '75');
+  if (v === null || v === undefined) return;
+  const kg = parseFloat(String(v).replace(',', '.'));
+  if (!(kg >= 25 && kg <= 300)) { showAlert(t('BodyweightInvalid')); return; }
+  bodyWeight = Math.round(kg * 10) / 10;
+  localStorage.setItem('fc_bodyweight', String(bodyWeight));
+  saveCurrentSetValues();
+  renderExercise(); // the 1RM badge now includes it
+  // Also a Measurements entry, so the weight chart and the next workouts get it.
+  api.post('/measurements', { weight: bodyWeight }).catch(() => { /* kept locally */ });
+}
 // The session's exercise list no longer matches the routine (swapped / added / removed
 // exercises, extra sets, or a free workout): progress then stores the whole list.
 let customPlan = false;
@@ -302,6 +357,8 @@ export async function mount(params) {
       }
     }
 
+    // Background: body weight for pull-ups, dips… (their load = body weight + added).
+    loadBodyWeight();
     // Background: all-time bests for live PR detection (never blocks the workout UI).
     loadBestWeights();
     // Background: plateau warnings → a chip on stalled/dropping exercises.
@@ -460,6 +517,7 @@ function renderExercise() {
   const totalSets = ex.setDetails.length;
   const currentSetData = ex.setDetails[currentSet] || { reps: 12, weight: 0, tempoPos: 0, tempoNeg: 0, grip: '' };
   const timed = isTimedSet(currentSetData);
+  const bwEx = isBwSet(ex, currentSetData);
   if (hold && (hold.idx !== currentIndex || hold.set !== currentSet)) stopHold();
   // Pre-fill weight from previous set if current set has no weight yet
   if (currentSetData.weight === 0 && currentSet > 0) {
@@ -608,18 +666,19 @@ function renderExercise() {
             </div>`}
             <div style="font-size:20px;font-weight:bold;color:var(--text-muted);">x</div>
             <div style="position:relative;">
-              <div style="font-size:10px;color:gray;">kg</div>
+              <div style="font-size:10px;color:gray;">${bwEx ? t('BodyweightAdded') : 'kg'}</div>
               <input type="number" id="workout-weight" list="workout-weight-options"
                 step="any" min="0" max="500" value="${currentSetData.weight}"
                 inputmode="decimal"
-                style="width:88px;font-size:18px;font-weight:bold;text-align:center;border-radius:8px;padding:5px;background:var(--card-bg);border:${currentSetData.weight > 0 || timed ? '1px solid var(--border)' : '2px solid var(--accent)'};"
-                title="${currentSetData.weight > 0 || timed ? '' : t('EnterWeightHint')}">
+                style="width:88px;font-size:18px;font-weight:bold;text-align:center;border-radius:8px;padding:5px;background:var(--card-bg);border:${currentSetData.weight > 0 || timed || bwEx ? '1px solid var(--border)' : '2px solid var(--accent)'};"
+                title="${currentSetData.weight > 0 || timed || bwEx ? '' : t('EnterWeightHint')}">
               <span id="weight-saved-badge" style="position:absolute;right:-6px;top:-2px;background:#28a745;color:#fff;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;">&#10003;</span>
               <datalist id="workout-weight-options">${buildWorkoutWeightOptions(currentSetData.weight)}</datalist>
             </div>
             <button id="plate-calc-btn" title="${t('PlateCalc')}"
               style="align-self:flex-end;width:36px;height:36px;flex-shrink:0;border:1px solid var(--primary-light);border-radius:8px;background:var(--primary-faint);font-size:17px;line-height:1;padding:0;cursor:pointer;">🏋️</button>
           </div>
+          <div id="bw-slot" class="bw-slot">${bwEx ? bodyweightChip() : ''}</div>
           ${timed ? `<button type="button" id="hold-btn" class="hold-btn">${holdLabel(Number(currentSetData.secs) || 30)}</button>` : ''}
           <div class="rir-row">
             <span class="rir-label" title="${t('RirTooltip')}">${t('RirLabel')}</span>
@@ -628,7 +687,7 @@ function renderExercise() {
             </div>
           </div>
           ${(() => {
-            const oneRM = estimate1RM(currentSetData.weight, currentSetData.reps);
+            const oneRM = bwEx && !bodyWeight ? 0 : estimate1RM((Number(currentSetData.weight) || 0) + (bwEx ? bodyWeight : 0), currentSetData.reps);
             return oneRM > 0
               ? `<div style="text-align:center;margin-top:6px;"><span class="one-rm-badge" title="${t('OneRMTooltip')}">${t('OneRM')}: ${oneRM} kg</span></div>`
               : '';
@@ -848,6 +907,8 @@ function renderExercise() {
       }
     });
   });
+
+  document.getElementById('bw-slot')?.addEventListener('click', (e) => { if (e.target.closest('#bw-chip')) onBodyweightChip(); });
 
   document.getElementById('apply-set-hint')?.addEventListener('click', () => {
     const ex = exercises[currentIndex];
@@ -2752,7 +2813,10 @@ async function finishWorkout() {
     reps: ex.setDetails.length > 0 ? ex.setDetails[0].reps : 12,
     weight: Math.max(...ex.setDetails.map(s => s.weight), 0),
     muscleGroupName: ex.muscleGroupName || ex.MuscleGroupName || '',
-    setDetails: JSON.stringify(ex.setDetails),
+    // Body-weight exercises carry the day's body weight on each reps set (`bw`).
+    setDetails: JSON.stringify(bodyWeight > 0 && isBodyweightExercise(rawExName(ex))
+      ? ex.setDetails.map(s => (isTimedSet(s) ? s : { ...s, bw: bodyWeight }))
+      : ex.setDetails),
   }));
 
   // Diagnostic: log the payload weights so the user can verify in DevTools if anything

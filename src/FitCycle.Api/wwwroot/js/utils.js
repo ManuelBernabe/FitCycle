@@ -293,6 +293,27 @@ export function setLabel(s) {
  * 1RM ≈ weight * (1 + reps/30). Returns 0 for invalid inputs.
  */
 export function estimate1RM(weight, reps) {
+  return estimate1RMRaw(weight, reps);
+}
+
+// ── Body-weight exercises (pull-ups, dips, push-ups…) ──
+// Their load is the lifter's body weight plus any added weight ("lastre"). Workout logs
+// keep `weight` = added weight (so prefill and hints stay as they were) and store the
+// body weight of that day as `bw` on each set; volume and 1RM use setLoad().
+const BW_RE = /(dominad|\bfondos?\b|flexiones\b|pull ?-?ups?|chin ?-?ups?|\bdips?\b|muscle ?-?ups?|remo invertido|inverted rows?|tractions?\b|pompes?\b)/;
+const BW_NOT = /(asistid|assisted|maquina|machine|jalon|pulldown|banco)/;
+
+export function isBodyweightExercise(name) {
+  const n = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return BW_RE.test(n) && !BW_NOT.test(n);
+}
+
+/** Load of one logged set: added weight + the body weight stored with it (if any). */
+export function setLoad(s) {
+  return (Number(s?.weight) || 0) + (Number(s?.bw) || 0);
+}
+
+function estimate1RMRaw(weight, reps) {
   const w = parseFloat(weight) || 0;
   const r = parseInt(reps) || 0;
   if (w <= 0 || r <= 0) return 0;

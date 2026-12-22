@@ -2,7 +2,7 @@
 
 import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
-import { escapeHtml, showAlert, isTimedSet, fmtSecs } from '../utils.js';
+import { escapeHtml, showAlert, isTimedSet, fmtSecs, setLoad } from '../utils.js';
 import { renderShareCard, shareImage } from '../share-card.js';
 
 export function render() {
@@ -83,7 +83,7 @@ export function render() {
             let details = null;
             try { if (ex.setDetails) details = typeof ex.setDetails === 'string' ? JSON.parse(ex.setDetails) : ex.setDetails; } catch (e) { /* */ }
             if (Array.isArray(details) && details.length > 0) {
-              setInfo = details.map((s, i) => `S${i + 1}: ${isTimedSet(s) ? fmtSecs(s.secs) : s.reps + 'r'} x ${s.weight > 0 ? '<span class="weight-val">' + s.weight + 'kg</span>' : '-'}${Number.isInteger(s.rir) ? ` <span class="text-muted">RIR ${s.rir >= 4 ? '4+' : s.rir}</span>` : ''}`).join(' | ');
+              setInfo = details.map((s, i) => `S${i + 1}: ${isTimedSet(s) ? fmtSecs(s.secs) : s.reps + 'r'} x ${s.bw > 0 ? '<span class="weight-val">' + t('BodyweightShort') + (s.weight > 0 ? ' + ' + s.weight + 'kg' : '') + '</span>' : s.weight > 0 ? '<span class="weight-val">' + s.weight + 'kg</span>' : '-'}${Number.isInteger(s.rir) ? ` <span class="text-muted">RIR ${s.rir >= 4 ? '4+' : s.rir}</span>` : ''}`).join(' | ');
             } else {
               const weightStr = (ex.weight || 0) > 0 ? ` @ ${ex.weight} ${t('WeightKg')}` : '';
               setInfo = `${t('SetsRepsFormat', ex.sets, ex.reps)}${(ex.weight || 0) > 0 ? ' @ <span class="weight-val">' + ex.weight + ' ' + t('WeightKg') + '</span>' : ''}`;
@@ -263,7 +263,7 @@ function exercisesVolume(exs) {
       details = typeof ex.setDetails === 'string' ? JSON.parse(ex.setDetails || '[]') : (ex.setDetails || []);
     } catch (e) { details = null; }
     if (Array.isArray(details) && details.length > 0) {
-      details.forEach(s => { vol += (Number(s.reps) || 0) * (Number(s.weight) || 0); });
+      details.forEach(s => { vol += (Number(s.reps) || 0) * setLoad(s); });
     } else {
       vol += (ex.sets || 0) * (ex.reps || 0) * (Number(ex.weight) || 0);
     }

@@ -2,7 +2,7 @@
 
 import { t, dayName, exerciseName as exTranslate, muscleGroup as mgTranslate } from '../l10n.js';
 import { api } from '../api.js';
-import { escapeHtml, calculateStreak, skeleton, isTimedSet, fmtSecs } from '../utils.js';
+import { escapeHtml, calculateStreak, skeleton, isTimedSet, fmtSecs, setLoad } from '../utils.js';
 import { mountHeatmap } from './heatmap.js';
 import { mountOneRm, selectOneRmExercise } from './onerm.js';
 import { icon } from '../icons.js';
@@ -39,7 +39,7 @@ function workoutVolume(exLogs) {
       if (raw) details = JSON.parse(raw);
     } catch (e) { /* fall through to aggregate fields */ }
     if (Array.isArray(details) && details.length > 0) {
-      details.forEach(s => { vol += (Number(s.reps) || 0) * (Number(s.weight) || 0); });
+      details.forEach(s => { vol += (Number(s.reps) || 0) * setLoad(s); });
     } else {
       vol += (log.sets || log.Sets || 0) * (log.reps || log.Reps || 0) * (Number(log.weight || log.Weight) || 0);
     }

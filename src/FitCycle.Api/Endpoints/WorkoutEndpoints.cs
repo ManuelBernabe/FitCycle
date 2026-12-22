@@ -838,7 +838,8 @@ public static class WorkoutEndpoints
     }
 
     /// <summary>
-    /// Every set of one logged exercise with weight &gt; 0 and ≥ 1 rep (timed sets carry no reps
+    /// Every set of one logged exercise with weight &gt; 0 and ≥ 1 rep (weight = added weight + "bw"
+    /// body weight when the set carries it) (timed sets carry no reps
     /// and stay out). Falls back to the log's summary weight/reps for legacy rows without details.
     /// </summary>
     public static List<(double Weight, int Reps)> WeightedSets(string? setDetails, int logReps, double logWeight)
@@ -856,6 +857,9 @@ public static class WorkoutEndpoints
                         hadDetails = true;
                         if (ReadNumber(set, "weight") is double w && ReadNumber(set, "reps") is double r)
                         {
+                            // Body-weight exercises (pull-ups, dips…) store the day's body weight as "bw":
+                            // their load is that plus the added weight.
+                            if (ReadNumber(set, "bw") is double bw && bw > 0) w += bw;
                             var reps = (int)Math.Round(r);
                             if (w > 0 && reps >= 1) sets.Add((w, reps));
                         }

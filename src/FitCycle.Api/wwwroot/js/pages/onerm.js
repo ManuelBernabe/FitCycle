@@ -4,7 +4,7 @@
 
 import { t, currentLanguage, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
-import { escapeHtml } from '../utils.js';
+import { escapeHtml, isBodyweightExercise } from '../utils.js';
 
 const RANGES = [
   { key: '3m', months: 3 },
@@ -154,6 +154,7 @@ function render() {
     <div class="orm-ranges">${chips}</div>
     ${body}
     ${recordsTable(ex)}
+    ${ex && isBodyweightExercise(ex.name) ? `<div class="orm-foot">${t('OneRmBodyweightNote')}</div>` : ''}
     <div class="orm-foot">${t('OneRmFootnote')}</div>
   `;
 }

@@ -3099,3 +3099,9 @@ html.dark .hold-btn.hold { background: #04110F; }
 .deload-banner strong { color: var(--info); }
 .summary-deload { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,0.18); font-size: 12px; }
 .plateau-deload .deload-wrap { margin: 8px 0 0; }
+
+/* Body-weight exercises: body weight chip under the set inputs */
+.bw-slot:empty { display: none; }
+.bw-slot { text-align: center; margin-top: 6px; }
+.bw-chip { border: 1px solid var(--primary-light); background: var(--primary-faint); color: var(--primary); border-radius: 14px; padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.bw-chip.missing { border-style: dashed; background: transparent; }
