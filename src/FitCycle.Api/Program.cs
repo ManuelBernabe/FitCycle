@@ -300,6 +300,7 @@ app.MapWatchEndpoints();
 app.MapMeasurementEndpoints();
 app.MapAdminEndpoints(emailSettings);
 app.MapAiEndpoints();
+app.MapShareEndpoints();
 
 app.MapFallbackToFile("index.html");
 

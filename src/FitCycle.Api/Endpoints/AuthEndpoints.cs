@@ -231,6 +231,7 @@ public static class AuthEndpoints
                 db.PushSubscriptions.RemoveRange(db.PushSubscriptions.Where(s => s.UserId == id));
                 db.Goals.RemoveRange(db.Goals.Where(g => g.UserId == id));
                 db.WorkoutReminders.RemoveRange(db.WorkoutReminders.Where(r => r.UserId == id));
+                db.SharedRoutines.RemoveRange(db.SharedRoutines.Where(r => r.UserId == id));
                 await db.SaveChangesAsync();
                 photos.DeleteAllForUser(id);
                 return Results.Ok(new { message = "Usuario eliminado." });

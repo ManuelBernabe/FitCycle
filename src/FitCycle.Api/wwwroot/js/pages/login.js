@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { offline } from '../offline.js';
 import { showPrompt, brandMark } from '../utils.js';
+import { takePendingShare } from './share.js';
 
 let registeredEmail = null;
 let tempToken2FA = null;
@@ -284,6 +285,8 @@ async function handleSubmit() {
 function takeReturnTo() {
   const target = sessionStorage.getItem('fc_return_to');
   sessionStorage.removeItem('fc_return_to');
+  const share = takePendingShare();
+  if (share) return share;
   return target && /^#[a-z]/.test(target) ? target : '#home';
 }
 

@@ -25,6 +25,7 @@ public class FitCycleDbContext : DbContext
     public DbSet<PushSubscriptionEntity> PushSubscriptions => Set<PushSubscriptionEntity>();
     public DbSet<GoalEntity> Goals => Set<GoalEntity>();
     public DbSet<WorkoutReminderEntity> WorkoutReminders => Set<WorkoutReminderEntity>();
+    public DbSet<SharedRoutineEntity> SharedRoutines => Set<SharedRoutineEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -177,6 +178,15 @@ public class FitCycleDbContext : DbContext
             e.Property(r => r.TimeZone).IsRequired().HasMaxLength(64);
             e.Property(r => r.Lang).IsRequired().HasMaxLength(5);
             e.Property(r => r.LastHandledDate).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<SharedRoutineEntity>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.HasIndex(r => r.Code).IsUnique();
+            e.HasIndex(r => r.UserId);
+            e.Property(r => r.Code).IsRequired().HasMaxLength(16);
+            e.Property(r => r.DataJson).IsRequired();
         });
 
         // RoutineTemplate

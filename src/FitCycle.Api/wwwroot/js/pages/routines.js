@@ -6,6 +6,7 @@ import { auth } from '../auth.js';
 import { offline } from '../offline.js';
 import { escapeHtml, showAlert, showConfirm, skeleton, isTimedSet, fmtSecs } from '../utils.js';
 import { icon } from '../icons.js';
+import { startShareRoutine } from './share.js';
 
 let weekData = null;
 
@@ -18,6 +19,7 @@ export function render() {
           ${auth.isAdmin() ? `<div class="flex gap-4"><button id="import-pdf-btn" class="btn btn-sm btn-outline" style="font-size:12px;">&#128196; ${t('ImportPdf')}</button><button id="copy-routines-btn" class="btn btn-sm btn-outline" style="font-size:12px;">&#128203; ${t('CopyRoutines')}</button></div>` : ''}
         </div>
         <div class="section-subtitle">${t('ConfigureWeekly')}</div>
+        <div id="routines-share-wrap"></div>
         <div id="routines-list">
           ${skeleton('list')}
         </div>
@@ -162,6 +164,15 @@ function renderDays(container) {
   }
 
   container.innerHTML = html;
+
+  const shareWrap = document.getElementById('routines-share-wrap');
+  if (shareWrap) {
+    const anyExercises = days.some(d => (d.exercises || d.Exercises || []).length > 0);
+    shareWrap.innerHTML = anyExercises
+      ? `<button id="share-routine-btn" class="btn btn-outline btn-block routines-share-btn">${icon('share')} ${t('ShareRoutineBtn')}</button>`
+      : '';
+    document.getElementById('share-routine-btn')?.addEventListener('click', () => startShareRoutine(days));
+  }
 
   // Event delegation
   container.addEventListener('click', (e) => {

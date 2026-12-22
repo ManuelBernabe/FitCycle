@@ -850,6 +850,43 @@ namespace FitCycle.Infrastructure.Migrations
                     b.ToTable("RoutineTemplates");
                 });
 
+            modelBuilder.Entity("FitCycle.Infrastructure.Entities.SharedRoutineEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Day")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ImportCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SharedRoutines");
+                });
+
             modelBuilder.Entity("FitCycle.Infrastructure.Entities.UserExerciseNoteEntity", b =>
                 {
                     b.Property<int>("Id")

@@ -23,6 +23,8 @@ import * as tutorialPage from './pages/tutorial.js';
 import * as aiPage from './pages/ai.js';
 import * as calendarPage from './pages/calendar.js';
 import * as onboardingPage from './pages/onboarding.js';
+import * as sharePage from './pages/share.js';
+import { rememberPendingShare } from './pages/share.js';
 import { isOnboardingDone } from './pages/onboarding.js';
 import { getResumableWorkout } from './pages/workout.js';
 
@@ -52,6 +54,7 @@ const routes = {
   ai:           { mod: aiPage,        header: true,  tabs: true },
   calendar:     { mod: calendarPage,  header: true,  tabs: true },
   onboarding:   { mod: onboardingPage, header: false, tabs: false },
+  share:        { mod: sharePage,     header: true,  tabs: false },
 };
 
 // ─── Router ─────────────────────────────────────────────────────────
@@ -85,6 +88,8 @@ function navigate() {
   const hasOfflineSession = !authenticated && !offline.isOnline() && auth.hasSession();
 
   if (!authenticated && !hasOfflineSession && name !== 'login') {
+    // A shared-routine link opened signed out: come back to it after signing in (or up).
+    if (name === 'share') rememberPendingShare(params);
     location.hash = '#login';
     return;
   }

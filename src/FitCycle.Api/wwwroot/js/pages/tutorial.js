@@ -105,6 +105,7 @@ export function render() {
           </div>
           ${tip(t('TutRoutinesTip'))}
           ${tip(t('TutRoutinesTip2'), 'var(--info-faint)', 'var(--info)')}
+          ${tip(t('TutShareTip'), 'var(--success-faint)', 'var(--success-text)')}
         `)}
 
         <!-- 5. Configurar ejercicios -->
