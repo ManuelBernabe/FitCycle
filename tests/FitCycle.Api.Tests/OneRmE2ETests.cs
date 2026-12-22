@@ -77,6 +77,17 @@ public class OneRmE2ETests : IClassFixture<FitCycleApiFactory>
         Assert.Equal(87.5, pts[1].GetProperty("e1rm").GetDouble());
         Assert.Equal(93.5, pts[2].GetProperty("e1rm").GetDouble());
 
+        // Records by reps: heaviest weight done for AT LEAST N reps, all sets counted
+        // (the 20-rep set is out of the 1RM curve but still the 12-rep record).
+        var rec = ex.GetProperty("records").EnumerateArray()
+            .ToDictionary(r => r.GetProperty("reps").GetInt32(), r => (r.GetProperty("weight").GetDouble(), r.GetProperty("actualReps").GetInt32()));
+        Assert.Equal((85.0, 3), rec[1]);
+        Assert.Equal((85.0, 3), rec[3]);
+        Assert.Equal((75.0, 5), rec[5]);
+        Assert.Equal((65.0, 8), rec[8]);
+        Assert.Equal((60.0, 10), rec[10]);
+        Assert.Equal((50.0, 20), rec[12]);
+
         var other = await NewUser();
         var empty = await other.GetFromJsonAsync<JsonElement>("/workouts/one-rm");
         Assert.Equal(0, empty.GetArrayLength());

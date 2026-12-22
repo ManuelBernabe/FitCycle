@@ -2903,3 +2903,15 @@ html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summa
 .hold-btn.hold .hold-stop { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); margin-left: 8px; }
 .hold-btn.done { background: var(--success-faint); color: var(--success-text); border: 1px solid var(--success-border); }
 html.dark .hold-btn.hold { background: #04110F; }
+
+/* ===== Records by reps (stats, inside the 1RM card) ===== */
+.orm-rec { margin-top: 14px; border-top: 1px solid var(--border-light); padding-top: 10px; }
+.orm-rec-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.orm-rec-title span { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.orm-rec-row { display: grid; grid-template-columns: 82px 82px 1fr; align-items: baseline; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--border-light); font-size: 14px; }
+.orm-rec-row:last-child { border-bottom: none; }
+.orm-rec-n { color: var(--text-light); font-weight: 600; white-space: nowrap; }
+.orm-rec-w { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.orm-rec-meta { font-size: 12px; color: var(--text-muted); }
+.orm-rec-row.new .orm-rec-w { color: var(--primary); }
+.orm-rec-new { display: inline-block; font-size: 10px; font-weight: 800; color: #3F6212; background: var(--lime); border-radius: 6px; padding: 1px 6px; margin-left: 4px; text-transform: uppercase; letter-spacing: .3px; }

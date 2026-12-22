@@ -153,8 +153,40 @@ function render() {
     <select id="orm-ex" class="form-input orm-select" aria-label="${t('OneRmExercise')}">${options}</select>
     <div class="orm-ranges">${chips}</div>
     ${body}
+    ${recordsTable(ex)}
     <div class="orm-foot">${t('OneRmFootnote')}</div>
   `;
+}
+
+// All-time records by reps (independent of the period chips): heaviest weight done for
+// at least N reps. Ones set in the last 30 days are flagged as new.
+function recordsTable(ex) {
+  // One set can hold several targets (83 kg × 9 is the 1-, 3-, 5- and 8-rep record):
+  // merge consecutive targets that point at the same set into one row ("1–8 reps").
+  const recs = [];
+  for (const r of ex?.records || []) {
+    const prev = recs[recs.length - 1];
+    if (prev && prev.weight === r.weight && prev.actualReps === r.actualReps && prev.date === r.date) prev.to = r.reps;
+    else recs.push({ ...r, to: r.reps });
+  }
+  if (!recs.length) return '';
+  const fresh = Date.now() - 30 * 864e5;
+  const fmt = { day: 'numeric', month: 'short', year: 'numeric' };
+  const rows = recs.map(r => {
+    const d = parseUtc(r.date);
+    const isNew = d.getTime() >= fresh;
+    const extra = r.actualReps > r.to ? ` · ${t('RepRecordDid', r.actualReps)}` : '';
+    const label = r.to > r.reps ? t('RepRecordN', `${r.reps}–${r.to}`) : r.reps === 1 ? t('RepRecordOne') : t('RepRecordN', r.reps);
+    return `<div class="orm-rec-row${isNew ? ' new' : ''}">
+      <span class="orm-rec-n">${label}</span>
+      <span class="orm-rec-w">${kg(r.weight)} kg</span>
+      <span class="orm-rec-meta">${d.toLocaleDateString(locale(), fmt)}${extra}${isNew ? ` <span class="orm-rec-new">${t('RepRecordNew')}</span>` : ''}</span>
+    </div>`;
+  }).join('');
+  return `<div class="orm-rec">
+    <div class="orm-rec-title">${t('RepRecordsTitle')} <span>${t('RepRecordsAllTime')}</span></div>
+    ${rows}
+  </div>`;
 }
 
 function chart(pts, best) {

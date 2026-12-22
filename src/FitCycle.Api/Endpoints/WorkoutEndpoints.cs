@@ -350,6 +350,9 @@ public static class WorkoutEndpoints
                         .OrderBy(p => p.Date)
                         .Select(p => new { date = p.Date, e1rm = p.Best!.Value.E1rm, weight = p.Best.Value.Weight, reps = p.Best.Value.Reps })
                         .ToList();
+                    var records = RepRecords(g.SelectMany(l => WeightedSets(l.SetDetails, l.Reps, (double)l.Weight).Select(x => (x.Weight, x.Reps, l.Date))))
+                        .Select(r => new { reps = r.Target, weight = r.Weight, actualReps = r.Reps, date = r.Date })
+                        .ToList();
                     var latest = g.OrderByDescending(l => l.Date).First();
                     return new
                     {
@@ -357,6 +360,7 @@ public static class WorkoutEndpoints
                         name = latest.ExerciseName.Trim(),
                         muscleGroup = latest.MuscleGroupName,
                         points,
+                        records,
                     };
                 })
                 .Where(e => e.points.Count > 0)
@@ -701,12 +705,22 @@ public static class WorkoutEndpoints
     public static (double E1rm, double Weight, int Reps)? BestSetOneRm(string? setDetails, int logReps, double logWeight)
     {
         (double, double, int)? best = null;
-        void Consider(double w, int r)
+        foreach (var (w, r) in WeightedSets(setDetails, logReps, logWeight))
         {
-            if (w <= 0 || r < 1 || r > 15) return;
+            if (r > 15) continue;
             var e = Epley(w, r);
             if (best is null || e > best.Value.Item1) best = (e, w, r);
         }
+        return best;
+    }
+
+    /// <summary>
+    /// Every set of one logged exercise with weight &gt; 0 and ≥ 1 rep (timed sets carry no reps
+    /// and stay out). Falls back to the log's summary weight/reps for legacy rows without details.
+    /// </summary>
+    public static List<(double Weight, int Reps)> WeightedSets(string? setDetails, int logReps, double logWeight)
+    {
+        var sets = new List<(double, int)>();
         var hadDetails = false;
         if (!string.IsNullOrWhiteSpace(setDetails))
         {
@@ -718,13 +732,38 @@ public static class WorkoutEndpoints
                     {
                         hadDetails = true;
                         if (ReadNumber(set, "weight") is double w && ReadNumber(set, "reps") is double r)
-                            Consider(w, (int)Math.Round(r));
+                        {
+                            var reps = (int)Math.Round(r);
+                            if (w > 0 && reps >= 1) sets.Add((w, reps));
+                        }
                     }
             }
             catch (JsonException) { /* fall back to the log's summary */ }
         }
-        if (!hadDetails) Consider(logWeight, logReps);
-        return best;
+        if (!hadDetails && logWeight > 0 && logReps >= 1) sets.Add((logWeight, logReps));
+        return sets;
+    }
+
+    /// <summary>Rep counts shown in the "records by reps" table.</summary>
+    public static readonly int[] RepRecordTargets = [1, 3, 5, 8, 10, 12];
+
+    /// <summary>
+    /// For each target N: the heaviest weight lifted for AT LEAST N reps (a 100×5 set is also
+    /// a 3-rep record). Ties → more reps, then the earliest date (when it was first done).
+    /// </summary>
+    public static List<(int Target, double Weight, int Reps, DateTime Date)> RepRecords(IEnumerable<(double Weight, int Reps, DateTime Date)> sets)
+    {
+        var all = sets.ToList();
+        var result = new List<(int, double, int, DateTime)>();
+        foreach (var n in RepRecordTargets)
+        {
+            var best = all.Where(s => s.Reps >= n)
+                .OrderByDescending(s => s.Weight).ThenByDescending(s => s.Reps).ThenBy(s => s.Date)
+                .Select(s => ((double, int, DateTime)?)(s.Weight, s.Reps, s.Date))
+                .FirstOrDefault();
+            if (best is { } b) result.Add((n, b.Item1, b.Item2, b.Item3));
+        }
+        return result;
     }
 
     private static double? ReadNumber(JsonElement obj, string name)
