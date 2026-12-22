@@ -150,10 +150,12 @@ async function loadData() {
           const notes = existing ? (existing.notes || existing.Notes || '') : '';
           const alternateExerciseId = existing ? (existing.alternateExerciseId ?? existing.AlternateExerciseId ?? null) : null;
           const restSeconds = existing ? (existing.restSeconds ?? existing.RestSeconds ?? null) : null;
+          const repsMax = existing ? (existing.repsMax ?? existing.RepsMax ?? null) : null;
           return {
             exerciseId: eId,
             alternateExerciseId,
             restSeconds,
+            repsMax,
             name: e.name || e.Name,
             imageUrl: e.imageUrl || e.ImageUrl || '',
             isSelected: !!existing,
@@ -405,6 +407,7 @@ function buildExerciseRows(group, gi) {
         ${isInSuperset ? `<div style="font-size:10px;color:var(--accent);font-weight:600;margin:2px 0 0 24px;">&#8644; ${partnerName ? escapeHtml(exTranslate(partnerName)) : t('Superset')}</div>` : ''}
         ${ex.alternateExerciseId ? `<div style="font-size:10px;color:var(--primary);font-weight:600;margin:2px 0 0 24px;">&#8646; ${t('BiweeklyShort')}: ${escapeHtml(exTranslate(findExerciseNameById(ex.alternateExerciseId)))}</div>` : ''}
         ${ex.restSeconds ? `<div style="font-size:10px;color:var(--primary);font-weight:600;margin:2px 0 0 24px;">⏱ ${t('RestShort')}: ${fmtRest(ex.restSeconds)}</div>` : ''}
+        ${repRangeOf(ex) ? `<div class="range-badge">↕ ${t('RepRangeShort')}: ${repRangeOf(ex).min}–${repRangeOf(ex).max} reps</div>` : ''}
         <div style="margin:4px 0 0 24px;">
           <div style="font-size:10px;color:var(--text-light);word-break:break-word;">${summaryText}</div>
           ${badgesHtml}
@@ -449,11 +452,38 @@ function buildExerciseRows(group, gi) {
                 ${buildRestOptions(ex)}
               </select>
             </div>
+            ${timed ? '' : `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;color:var(--primary);font-weight:600;">↕ ${t('RepRange')}</span>
+              <select class="picker-select reps-max-picker" data-gi="${gi}" data-ei="${ei}" style="flex:1;min-width:140px;font-size:11px;padding:2px;">
+                ${buildRepsMaxOptions(ex)}
+              </select>
+            </div>
+            <div class="range-help">${t('RepRangeHelp')}</div>`}
           </div>
         ` : ''}
       </div>
     `;
   }).join('');
+}
+
+/** Rep range of an exercise ({min, max}) or null: min = the first set's reps, max = repsMax. */
+function repRangeOf(ex) {
+  const first = ex.setDetails?.[0];
+  if (!first || ex.setDetails.some(isTimedSet)) return null;
+  const min = Number(first.reps) || 0;
+  const max = Number(ex.repsMax) || 0;
+  return min > 0 && max > min ? { min, max } : null;
+}
+
+/** Options for the rep-range top: empty = fixed reps; else min+1 … min+15 (capped at 50). */
+function buildRepsMaxOptions(ex) {
+  const min = Number(ex.setDetails?.[0]?.reps) || 0;
+  const cur = repRangeOf(ex)?.max || null;
+  let html = `<option value="">${t('RepRangeFixed', min)}</option>`;
+  for (let v = min + 1; v <= Math.min(min + 15, 50); v++) {
+    html += `<option value="${v}" ${v === cur ? 'selected' : ''}>${min}–${v}</option>`;
+  }
+  return html;
 }
 
 const REST_CHOICES = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
@@ -641,6 +671,8 @@ function attachEvents(container) {
       const { gi, ei, si } = parseIndices(sel);
       groups[gi].exercises[ei].setDetails[si].reps = parseInt(sel.value);
       syncSummaryFromDetails(gi, ei);
+      // A range keeps its top only while it's above the first set's reps.
+      if (si === 0 && groups[gi].exercises[ei].repsMax) buildUI();
     });
   });
 
@@ -694,6 +726,15 @@ function attachEvents(container) {
       const ex = groups[parseInt(chk.dataset.gi)].exercises[parseInt(chk.dataset.ei)];
       ex.setDetails.forEach(s => { if (chk.checked) s.secs = Number(s.secs) > 0 ? s.secs : 30; else delete s.secs; });
       buildUI();
+    });
+  });
+
+  // Rep range top (double progression)
+  container.querySelectorAll('.reps-max-picker').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const ex = groups[parseInt(sel.dataset.gi)].exercises[parseInt(sel.dataset.ei)];
+      ex.repsMax = sel.value ? parseInt(sel.value) : null;
+      buildUI(); // refresh the range badge
     });
   });
 
@@ -904,6 +945,7 @@ async function doSave() {
       notes: it.ex.notes || '',
       alternateExerciseId: it.ex.alternateExerciseId || null,
       restSeconds: it.ex.restSeconds || null,
+      repsMax: repRangeOf(it.ex)?.max || null,
     }));
 
     await api.put(`/routines/${dayNum}`, {

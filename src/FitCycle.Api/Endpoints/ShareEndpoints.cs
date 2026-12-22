@@ -166,7 +166,7 @@ public static class ShareEndpoints
                         Resolve(e.ExerciseId, e.Name, e.MuscleGroupId, true)!.Value,
                         e.Sets, e.Reps, 0m, e.SetDetails, e.SupersetGroup, e.Notes,
                         e.AlternateExerciseId is int alt ? Resolve(alt, e.AlternateName, e.MuscleGroupId, false) : null,
-                        e.RestSeconds)).ToList();
+                        e.RestSeconds, e.RepsMax)).ToList();
                     repo.SetDayRoutine((DayOfWeek)pick.To, d.MuscleGroups.Select(g => g.Id).ToList(), inputs, userId,
                         d.CardioType, d.CardioMinutes, d.AbsExercise, d.AbsSets, d.AbsReps);
                     exercisesAdded += inputs.Count;
@@ -206,7 +206,7 @@ public static class ShareEndpoints
                 var alt = e.AlternateExerciseId;
                 return new SharedRoutineExercise(id, name, mg, e.MuscleGroupName, e.Sets, e.Reps,
                     StripWeights(e.SetDetails), e.SupersetGroup, e.Notes ?? "", e.RestSeconds,
-                    alt, alt is int a ? NameOf(a, e.AlternateExerciseName) : "");
+                    alt, alt is int a ? NameOf(a, e.AlternateExerciseName) : "", e.RepsMax);
             }).ToList(),
             d.CardioType ?? "", d.CardioMinutes, d.AbsExercise ?? "", d.AbsSets, d.AbsReps);
     }
@@ -251,6 +251,6 @@ public record ImportShareRequest(List<ImportSharePick>? Days);
 public record SharedRoutineGroup(int Id, string Name);
 public record SharedRoutineExercise(int ExerciseId, string Name, int MuscleGroupId, string MuscleGroupName,
     int Sets, int Reps, string SetDetails, int SupersetGroup, string Notes, int? RestSeconds,
-    int? AlternateExerciseId, string AlternateName);
+    int? AlternateExerciseId, string AlternateName, int? RepsMax = null);
 public record SharedRoutineDay(int Day, List<SharedRoutineGroup> MuscleGroups, List<SharedRoutineExercise> Exercises,
     string CardioType, int CardioMinutes, string AbsExercise, int AbsSets, int AbsReps);

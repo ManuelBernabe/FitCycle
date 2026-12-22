@@ -58,7 +58,7 @@ function amountLabel(e) {
     const first = details[0];
     const same = details.every(s => (isTimedSet(s) ? `t${s.secs}` : `r${s.reps}`) === (isTimedSet(first) ? `t${first.secs}` : `r${first.reps}`));
     if (isTimedSet(first) && same) return `${details.length} × ${fmtSecs(first.secs)}`;
-    if (same) return `${details.length} × ${first.reps}`;
+    if (same) return `${details.length} × ${first.reps}${e.repsMax > first.reps ? '–' + e.repsMax : ''}`;
     return `${details.length} × ${details.map(s => isTimedSet(s) ? fmtSecs(s.secs) : s.reps).join('/')}`;
   }
   return `${e.sets} × ${e.reps}`;

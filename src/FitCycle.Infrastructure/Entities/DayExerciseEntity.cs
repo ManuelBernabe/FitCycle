@@ -24,5 +24,7 @@ public class DayExerciseEntity
     public int? AlternateExerciseId { get; set; }
     /// <summary>Rest between sets of this exercise, in seconds (null = the workout's general rest).</summary>
     public int? RestSeconds { get; set; }
+    /// <summary>Top of a rep range (double progression): each set works from its planned reps up to this; null = fixed reps.</summary>
+    public int? RepsMax { get; set; }
     public Exercise? Exercise { get; set; }
 }

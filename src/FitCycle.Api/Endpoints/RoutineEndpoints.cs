@@ -288,7 +288,7 @@ public static class RoutineEndpoints
                 var muscleGroupIds = day.MuscleGroups.Select(g => g.Id).ToList();
                 var exercises = day.Exercises.Select(e => new RoutineExerciseInput(
                     e.ExerciseId, e.Sets, e.Reps, e.Weight,
-                    e.SetDetails ?? "", e.SupersetGroup, e.Notes ?? "", RestSeconds: e.RestSeconds
+                    e.SetDetails ?? "", e.SupersetGroup, e.Notes ?? "", RestSeconds: e.RestSeconds, RepsMax: e.RepsMax
                 )).ToList();
 
                 if (muscleGroupIds.Count > 0 || exercises.Count > 0)
@@ -399,7 +399,7 @@ public static class RoutineEndpoints
                         }
                     }
                     return new RoutineExerciseInput(exerciseId, e.Sets, e.Reps, e.Weight,
-                        e.SetDetails ?? "", e.SupersetGroup, e.Notes ?? "", RestSeconds: e.RestSeconds);
+                        e.SetDetails ?? "", e.SupersetGroup, e.Notes ?? "", RestSeconds: e.RestSeconds, RepsMax: e.RepsMax);
                 }).ToList();
 
                 if (muscleGroupIds.Count > 0 || exercises.Count > 0)

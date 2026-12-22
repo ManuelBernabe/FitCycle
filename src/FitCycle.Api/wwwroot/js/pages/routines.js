@@ -87,7 +87,8 @@ function renderDays(container) {
 
       if (Array.isArray(details) && details.length > 0) {
         const hasVaryingWeight = new Set(details.map(s => s.weight)).size > 1;
-        const amount = isTimedSet(details[0]) ? fmtSecs(details[0].secs) : `${details[0].reps}`;
+        const top = Number(e.repsMax ?? e.RepsMax) || 0;
+        const amount = isTimedSet(details[0]) ? fmtSecs(details[0].secs) : top > details[0].reps ? `${details[0].reps}–${top}` : `${details[0].reps}`;
         const amountR = isTimedSet(details[0]) ? ` ${amount}` : `${amount}r`;
         if (hasVaryingWeight) {
           // Show per-set weights compactly

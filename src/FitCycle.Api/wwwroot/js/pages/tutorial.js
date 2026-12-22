@@ -205,6 +205,7 @@ export function render() {
           </div>
           ${tip(t('TutWorkoutTip'))}
           ${tip(t('TutSwapTip'), 'var(--info-faint)', 'var(--info)')}
+          ${tip(t('TutRangeTip'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutWorkoutTip2'), 'var(--info-faint)', 'var(--info)')}
           ${tip(t('TutWorkoutTip3'), 'var(--warning-faint)', 'var(--warning-text)')}
           ${tip(t('TutWorkoutTip4'), 'var(--success-faint)', 'var(--success-text)')}

@@ -187,7 +187,11 @@ export async function mount(params) {
       }
       const supersetGroup = ex.supersetGroup || ex.SupersetGroup || 0;
       const notes = ex.notes || ex.Notes || '';
-      return { ...ex, setDetails, supersetGroup, notes, _routineIdx: routineIdx };
+      // Rep range (double progression): each set's PLANNED reps are the bottom. Kept
+      // apart because the reps picker overwrites setDetails[i].reps with what was done.
+      const repsMax = Number(ex.repsMax ?? ex.RepsMax) || 0;
+      const range = repsMax > 0 ? { _repsMin: setDetails.map(s => Number(s.reps) || 0), repsMax } : {};
+      return { ...ex, setDetails, supersetGroup, notes, _routineIdx: routineIdx, ...range };
     });
     customPlan = freeMode;
     if (resumeCustom) {
@@ -263,6 +267,16 @@ export async function mount(params) {
       for (const lastEx of lastWorkout?.exercises || []) applyHistory(lastEx, lastWorkout.date);
       for (const lastEx of lastWorkout?.latestByExercise || []) applyHistory(lastEx, lastEx.date);
       console.log('[prefill] filled', filled, 'sets across', matchedExercises, 'exercises');
+      // Rep range: today's reps start at the double-progression goal (last time + 1, same
+      // weight). When the whole range was done, reps stay at the bottom and the hint
+      // offers the heavier weight instead.
+      for (const ex of exercises) {
+        if (!ex.repsMax || !ex._lastSets) continue;
+        ex.setDetails.forEach((sd, i) => {
+          const h = repRange(ex, i) ? suggestRangeSet(ex, i) : null;
+          if (h && !h.completed) sd.reps = h.targetReps;
+        });
+      }
       if (filled > 0) {
         prefillSource = {
           date: lastWorkout?.date || newestDate,
@@ -568,7 +582,7 @@ function renderExercise() {
                 ${buildWorkoutSecsOptions(Number(currentSetData.secs) || 30)}
               </select>
             </div>` : `<div>
-              <div style="font-size:10px;color:gray;">${t('Reps')}</div>
+              <div style="font-size:10px;color:gray;">${t('Reps')}${repRange(ex, currentSet) ? ` <span class="reps-range" title="${t('RepRange')}">${repRange(ex, currentSet).min}–${repRange(ex, currentSet).max}</span>` : ''}</div>
               <select id="workout-reps"
                 style="width:64px;font-size:18px;font-weight:bold;text-align:center;border:1px solid var(--border);border-radius:8px;padding:5px;background:var(--card-bg);">
                 ${buildWorkoutRepsOptions(currentSetData.reps)}
@@ -607,7 +621,9 @@ function renderExercise() {
               style="display:block;margin:8px auto 0;border:none;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;
                 background:${setHint.completed ? 'linear-gradient(135deg,#28a745,#20c997)' : 'linear-gradient(135deg,#546e7a,#78909c)'};
                 box-shadow:0 2px 6px rgba(0,0,0,0.2);">
-              ${t(setHint.completed ? 'SetHintProgress' : 'SetHintRepeat', Number(setHint.lastW).toLocaleString(), setHint.lastR + (isRir(setHint.lastRir) ? ' · RIR ' + rirText(setHint.lastRir) : ''), Number(setHint.target).toLocaleString())}
+              ${setHint.range
+                ? t(setHint.completed ? 'RangeHintUp' : 'RangeHintReps', Number(setHint.lastW).toLocaleString(), setHint.lastR + (isRir(setHint.lastRir) ? ' · RIR ' + rirText(setHint.lastRir) : ''), Number(setHint.target).toLocaleString(), setHint.targetReps)
+                : t(setHint.completed ? 'SetHintProgress' : 'SetHintRepeat', Number(setHint.lastW).toLocaleString(), setHint.lastR + (isRir(setHint.lastRir) ? ' · RIR ' + rirText(setHint.lastRir) : ''), Number(setHint.target).toLocaleString())}
             </button>
           ` : ''}
           ${(currentSetData.tempoPos > 0 || currentSetData.tempoNeg > 0 || currentSetData.grip) ? `
@@ -822,6 +838,8 @@ function renderExercise() {
     if (!hint) return;
     // Apply the suggested weight to THIS set only (each set progresses on its own).
     if (ex.setDetails[currentSet]) ex.setDetails[currentSet].weight = hint.target;
+    // Inside a rep range the hint also sets today's rep goal.
+    if (hint.targetReps && ex.setDetails[currentSet]) ex.setDetails[currentSet].reps = hint.targetReps;
     haptic('success');
     saveProgress();
     renderExercise();
@@ -918,6 +936,7 @@ function buildWorkoutRepsOptions(selected) {
 function suggestSetWeight(exercise, setIdx) {
   const last = exercise?._lastSets;
   if (!Array.isArray(last) || last.length === 0) return null;
+  if (repRange(exercise, setIdx)) return suggestRangeSet(exercise, setIdx);
   const lastSet = setIdx < last.length ? last[setIdx] : last[last.length - 1];
   const lastW = parseFloat(lastSet?.weight) || 0;
   const lastR = parseInt(lastSet?.reps) || 0;
@@ -933,6 +952,46 @@ function suggestSetWeight(exercise, setIdx) {
   const completed = steps > 0;
   const target = Math.round((lastW + steps * increment) * 100) / 100;
   return { lastW, lastR, lastRir, completed, target };
+}
+
+/** {min, max} rep range of this set, or null (fixed reps, timed set, no range). */
+function repRange(exercise, setIdx) {
+  const max = Number(exercise?.repsMax) || 0;
+  const sd = exercise?.setDetails?.[setIdx];
+  if (!max || !sd || isTimedSet(sd)) return null;
+  const mins = exercise._repsMin || [];
+  const min = Number(mins[setIdx] ?? mins[mins.length - 1] ?? sd.reps) || 0;
+  return min > 0 && max > min ? { min, max } : null;
+}
+
+/**
+ * Double progression inside a rep range, from the LAST session of this exercise:
+ *  - every set reached the top of the range → add weight and drop back to the bottom;
+ *  - otherwise → same weight, one more rep (two when the set felt easy, RIR 3+), capped
+ *    at the top. A set already at the top holds there until the others catch up.
+ * Returns the suggestSetWeight shape plus { targetReps, range }.
+ */
+function suggestRangeSet(exercise, setIdx) {
+  const last = exercise._lastSets;
+  const range = repRange(exercise, setIdx);
+  const pick = (i) => (i < last.length ? last[i] : last[last.length - 1]);
+  const lastSet = pick(setIdx);
+  const lastW = parseFloat(lastSet?.weight) || 0;
+  const lastR = parseInt(lastSet?.reps) || 0;
+  if (lastW <= 0 || lastR <= 0) return null;
+  const lastRir = isRir(lastSet?.rir) ? lastSet.rir : null;
+  const allTop = exercise.setDetails.every((sd, i) => {
+    if (isTimedSet(sd)) return true;
+    const r = repRange(exercise, i);
+    return (parseInt(pick(i)?.reps) || 0) >= (r ? r.max : Number(sd.reps) || 0);
+  });
+  if (allTop) {
+    const increment = lastW < 15 ? 1 : 2.5;
+    return { lastW, lastR, lastRir, completed: true, target: Math.round((lastW + increment) * 100) / 100, targetReps: range.min, range };
+  }
+  const step = lastRir !== null && lastRir >= 3 ? 2 : 1;
+  const targetReps = Math.min(range.max, Math.max(range.min, lastR + step));
+  return { lastW, lastR, lastRir, completed: false, target: lastW, targetReps, range };
 }
 
 // ── Plateau chip ──

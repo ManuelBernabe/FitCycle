@@ -575,6 +575,9 @@ namespace FitCycle.Infrastructure.Migrations
                     b.Property<int>("Reps")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("RepsMax")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("RestSeconds")
                         .HasColumnType("INTEGER");
 

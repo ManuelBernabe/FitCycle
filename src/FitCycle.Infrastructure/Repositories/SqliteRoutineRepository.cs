@@ -508,7 +508,9 @@ public class SqliteRoutineRepository : IRoutineRepository
                 UserId = userId,
                 AlternateExerciseId = alternateId,
                 // Per-exercise rest: 10 s – 15 min, anything else means "use the general rest".
-                RestSeconds = input.RestSeconds is >= 10 and <= 900 ? input.RestSeconds : null
+                RestSeconds = input.RestSeconds is >= 10 and <= 900 ? input.RestSeconds : null,
+                // Rep range: the top must be above the planned reps (else it is just fixed reps).
+                RepsMax = input.RepsMax is int top && top > mainReps && top <= 100 ? top : null
             });
         }
 
@@ -603,6 +605,7 @@ public class SqliteRoutineRepository : IRoutineRepository
                 BaseExerciseId = de.ExerciseId,
                 AlternateExerciseId = de.AlternateExerciseId,
                 RestSeconds = de.RestSeconds,
+                RepsMax = de.RepsMax,
                 AlternateExerciseName = other?.Name ?? string.Empty,
                 IsAlternateWeek = de.AlternateExerciseId.HasValue && isAltWeek
             };
