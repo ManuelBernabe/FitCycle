@@ -352,6 +352,7 @@ export function render() {
             ${tip(t('Tut2FATip'))}
             ${tip(t('Tut2FATip2'), 'var(--warning-faint)', 'var(--warning-text)')}
             ${tip(t('TutReminderTip'))}
+            ${tip(t('TutImportTip'))}
           </div>
         `)}
 

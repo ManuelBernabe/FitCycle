@@ -4,6 +4,7 @@ import { t, availableLanguages, languageDisplayName, currentLanguage, setLanguag
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { showAlert, showConfirm, getTheme, setTheme, escapeHtml } from '../utils.js';
+import { startImport } from './import-history.js';
 import { pushSupport, isRestPushOn, enableRestPush, disableRestPush, sendTestPush, getReminder, saveReminder } from '../push.js';
 
 let allUsers = [];
@@ -257,6 +258,8 @@ export function render() {
         <!-- Export -->
         <div class="account-section">
           <button id="account-export-csv" class="btn btn-outline btn-block" style="color:var(--info);border-color:var(--info);">📥 ${t('ExportCsv')}</button>
+          <button id="account-import-csv" class="btn btn-outline btn-block" style="margin-top:8px;">📤 ${t('ImportHistory')}</button>
+          <div class="import-hint">${t('ImportHistoryHint')}</div>
         </div>
 
         <div class="divider"></div>
@@ -304,6 +307,8 @@ export async function mount() {
   document.getElementById('account-back')?.addEventListener('click', () => {
     location.hash = '#home';
   });
+
+  document.getElementById('account-import-csv')?.addEventListener('click', startImport);
 
   // Export CSV — direct file download via authenticated fetch
   document.getElementById('account-export-csv')?.addEventListener('click', async () => {

@@ -512,8 +512,117 @@ public static class WorkoutEndpoints
         .RequireAuthorization();
 
         MapRestPush(app);
+        MapImport(app);
         MapGoals(app);
         return app;
+    }
+
+    // -- Importar historial desde Strong / Hevy (CSV) --
+    private const int MaxImportChars = 15_000_000;
+    private const int MaxImportSessions = 10_000;
+
+    private static DateTime LocalToUtc(DateTime local, TimeZoneInfo? tz)
+    {
+        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        if (tz is null) return DateTime.SpecifyKind(local, DateTimeKind.Utc);
+        if (tz.IsInvalidTime(local)) local = local.AddHours(1); // skipped by a DST change
+        return TimeZoneInfo.ConvertTimeToUtc(local, tz);
+    }
+
+    private static void MapImport(WebApplication app)
+    {
+        // dryRun=true only reports what would be imported (preview); the same call without it
+        // saves. Sessions already in the account (same start time ±2 min) are skipped, so
+        // importing the same file twice adds nothing.
+        app.MapPost("/workouts/import", (ImportWorkoutsRequest req, FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+            if (string.IsNullOrWhiteSpace(req.Csv)) return Results.BadRequest(new { error = "empty" });
+            if (req.Csv.Length > MaxImportChars) return Results.BadRequest(new { error = "too_large" });
+
+            Import.ImportParseResult parsed;
+            try { parsed = Import.WorkoutCsvImport.Parse(req.Csv, req.Unit == "lb" ? "lb" : "kg"); }
+            catch (FormatException ex) { return Results.BadRequest(new { error = ex.Message == "unknown" ? "unknown_format" : "empty" }); }
+
+            var sessions = parsed.Sessions.Where(s => s.Exercises.Any(e => e.Sets.Count > 0)).ToList();
+            if (sessions.Count > MaxImportSessions) return Results.BadRequest(new { error = "too_large" });
+            var tz = Push.WorkoutReminderService.FindZone(req.TimeZone);
+
+            var catalog = db.Exercises.Include(e => e.MuscleGroup).AsNoTracking().ToList();
+            var catalogNames = catalog.Select(e => e.Name).ToList();
+            var existingStarts = db.WorkoutSessions.Where(s => s.UserId == userId).Select(s => s.StartedAt).ToList();
+            bool Exists(DateTime startUtc) => existingStarts.Any(e => Math.Abs((e - startUtc).TotalMinutes) <= 2);
+
+            var nameMap = new Dictionary<string, (int Id, string Name, string Group, bool Matched)>(StringComparer.OrdinalIgnoreCase);
+            (int Id, string Name, string Group, bool Matched) Resolve(string name)
+            {
+                if (nameMap.TryGetValue(name, out var hit)) return hit;
+                var match = Import.ExerciseNameMatcher.Match(name, catalogNames);
+                var ex = match is null ? null : catalog.FirstOrDefault(c => string.Equals(c.Name, match, StringComparison.OrdinalIgnoreCase));
+                var r = ex is not null
+                    ? (ex.Id, ex.Name, ex.MuscleGroup?.Name ?? Import.ExerciseNameMatcher.GuessGroup(name), true)
+                    : (0, name, Import.ExerciseNameMatcher.GuessGroup(name), false);
+                nameMap[name] = r;
+                return r;
+            }
+
+            var toSave = new List<WorkoutSession>();
+            var duplicates = 0;
+            var sets = 0;
+            foreach (var s in sessions)
+            {
+                var startUtc = LocalToUtc(s.StartLocal, tz);
+                if (Exists(startUtc) || toSave.Any(x => Math.Abs((x.StartedAt - startUtc).TotalMinutes) <= 2)) { duplicates++; continue; }
+                var endUtc = LocalToUtc(s.EndLocal, tz);
+                if (endUtc <= startUtc) endUtc = startUtc.AddHours(1);
+                var logs = new List<WorkoutExerciseLog>();
+                foreach (var e in s.Exercises.Where(e => e.Sets.Count > 0))
+                {
+                    var r = Resolve(e.Name);
+                    sets += e.Sets.Count;
+                    logs.Add(new WorkoutExerciseLog
+                    {
+                        ExerciseId = r.Id,
+                        ExerciseName = r.Name.Length > 200 ? r.Name[..200] : r.Name,
+                        MuscleGroupName = r.Group,
+                        Sets = e.Sets.Count,
+                        Reps = e.Sets[0].Reps,
+                        Weight = (decimal)Math.Round(e.Sets.Max(x => x.Weight), 2),
+                        SetDetails = JsonSerializer.Serialize(e.Sets.Select(x => x.Rir is int rir
+                            ? (object)new { reps = x.Reps, weight = x.Weight, rir }
+                            : new { reps = x.Reps, weight = x.Weight })),
+                    });
+                }
+                toSave.Add(new WorkoutSession
+                {
+                    UserId = userId, Day = s.StartLocal.DayOfWeek, StartedAt = startUtc, CompletedAt = endUtc, ExerciseLogs = logs,
+                });
+            }
+
+            var exerciseNames = toSave.SelectMany(x => x.ExerciseLogs).Select(l => l.ExerciseName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            var unmatched = nameMap.Where(kv => !kv.Value.Matched).Select(kv => kv.Key).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+            if (!req.DryRun && toSave.Count > 0)
+            {
+                db.WorkoutSessions.AddRange(toSave);
+                db.SaveChanges();
+            }
+            return Results.Ok(new
+            {
+                format = parsed.Format,
+                imported = !req.DryRun,
+                sessions = toSave.Count,
+                duplicates,
+                sets,
+                exercises = exerciseNames,
+                matched = nameMap.Count(kv => kv.Value.Matched),
+                unmatched,
+                warmupsSkipped = parsed.SkippedWarmups,
+                from = toSave.Count > 0 ? toSave.Min(x => x.StartedAt) : (DateTime?)null,
+                to = toSave.Count > 0 ? toSave.Max(x => x.StartedAt) : (DateTime?)null,
+            });
+        })
+        .WithName("ImportWorkouts")
+        .RequireAuthorization();
     }
 
     // -- Objetivos (levantar X kg / llegar a una medida) --
@@ -907,3 +1016,4 @@ public record PushEndpointRequest(string? Endpoint);
 public record PushRestRequest(string? Endpoint, int Seconds, string? Title, string? Body);
 public record PushTestRequest(string? Endpoint, string? Title, string? Body);
 public record SaveReminderRequest(bool Enabled, string? Time, string? TimeZone, string? Lang);
+public record ImportWorkoutsRequest(string? Csv, string? Unit, string? TimeZone, bool DryRun);

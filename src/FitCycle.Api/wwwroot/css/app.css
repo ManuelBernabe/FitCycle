@@ -2869,3 +2869,24 @@ html.dark .header, html.dark .home-hero, html.dark .login-page, html.dark .summa
 .orm-detail.muted { color: var(--text-muted); }
 .orm-empty { text-align: center; color: var(--text-light); padding: 18px 8px; font-size: 14px; }
 .orm-foot { font-size: 11px; color: var(--text-muted); margin-top: 10px; line-height: 1.4; }
+
+/* ===== Import from Strong / Hevy (account) ===== */
+.import-hint { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+.import-modal { max-width: 380px; width: 100%; }
+.import-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; text-align: center; }
+.import-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.import-stats > div { background: var(--primary-faint); border-radius: 12px; padding: 10px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.import-stats strong { font-size: 22px; color: var(--primary); line-height: 1.1; }
+.import-stats span { font-size: 12px; color: var(--text-light); }
+.import-range { text-align: center; font-size: 13px; color: var(--text-light); margin-bottom: 10px; }
+.import-note { font-size: 13px; color: var(--text-light); margin-bottom: 6px; }
+.import-nothing { text-align: center; color: var(--text-light); padding: 12px 0; }
+.import-unit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; font-size: 14px; }
+.import-unit-btns { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.import-unit-btns button { font: inherit; font-weight: 700; padding: 6px 14px; border: none; background: var(--card-bg); color: var(--text-light); cursor: pointer; }
+.import-unit-btns button.active { background: var(--primary); color: #fff; }
+.import-unmatched { font-size: 13px; margin: 8px 0; color: var(--text-light); }
+.import-unmatched summary { cursor: pointer; }
+.import-unmatched-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 120px; overflow-y: auto; }
+.import-unmatched-list span { background: var(--surface-2); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+.import-actions { display: flex; gap: 8px; margin-top: 14px; }

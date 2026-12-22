@@ -91,7 +91,7 @@ const EMOJI = {
   '📅': 'calendar', '📈': 'trend', '📊': 'bars', '📏': 'ruler', '📐': 'ruler',
   '🤖': 'sparkles', '📚': 'book', '📖': 'book', '🚀': 'refresh', '🔄': 'refresh',
   '⚠': 'alert', '🔥': 'flame', '⏰': 'bell', '🔔': 'bell', '⌚': 'watch',
-  '📥': 'download', '⬇': 'download', '⬆': 'upload', '☁': 'cloud', '📧': 'mail', '✉': 'mail',
+  '📥': 'download', '⬇': 'download', '⬆': 'upload', '📤': 'upload', '☁': 'cloud', '📧': 'mail', '✉': 'mail',
   '▶': 'play', '⏭': 'skip', '■': 'stop', '⏸': 'pause',
   '🏃': 'activity', '💪': 'dumbbell', '🏋': 'dumbbell', '📷': 'camera', '✊': 'grip',
   '🏆': 'trophy', '🎯': 'target', '💯': 'target', '😴': 'moon', '🔐': 'lock', '🔒': 'lock',
