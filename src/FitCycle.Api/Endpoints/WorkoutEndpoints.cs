@@ -454,6 +454,43 @@ public static class WorkoutEndpoints
         .WithName("GetExerciseHistory")
         .RequireAuthorization();
 
+        // Exercises trained lately, newest first, with their last sets: the exercise picker
+        // (swap / add / free workout) suggests them first and prefills from them.
+        app.MapGet("/workouts/recent-exercises", (FitCycleDbContext db, ClaimsPrincipal user) =>
+        {
+            var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+            var since = DateTime.UtcNow.AddDays(-180);
+            var logs = db.WorkoutExerciseLogs.AsNoTracking()
+                .Where(l => l.WorkoutSession!.UserId == userId && l.WorkoutSession.CompletedAt >= since)
+                .Select(l => new { l.ExerciseId, l.ExerciseName, l.MuscleGroupName, l.SetDetails, l.Sets, l.Reps, l.Weight, Date = l.WorkoutSession!.CompletedAt })
+                .ToList();
+            var recent = logs
+                .Where(l => !string.IsNullOrWhiteSpace(l.ExerciseName))
+                .GroupBy(l => l.ExerciseName.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(g =>
+                {
+                    var last = g.OrderByDescending(l => l.Date).First();
+                    return new
+                    {
+                        exerciseId = last.ExerciseId,
+                        name = last.ExerciseName,
+                        muscleGroupName = last.MuscleGroupName,
+                        lastDate = DateTime.SpecifyKind(last.Date, DateTimeKind.Utc),
+                        count = g.Count(),
+                        sets = last.Sets,
+                        reps = last.Reps,
+                        weight = last.Weight,
+                        setDetails = last.SetDetails,
+                    };
+                })
+                .OrderByDescending(x => x.lastDate)
+                .Take(60)
+                .ToList();
+            return Results.Ok(recent);
+        })
+        .WithName("GetRecentExercises")
+        .RequireAuthorization();
+
         // Get last weights used per exercise for a given day (from most recent completed workout)
         // Diagnostic: list every workout this user has saved for a given day so we can verify the pre-fill source.
         app.MapGet("/workouts/diag/{day}", (int day, FitCycleDbContext db, ClaimsPrincipal user) =>

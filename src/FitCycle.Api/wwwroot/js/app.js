@@ -27,7 +27,7 @@ import * as sharePage from './pages/share.js';
 import * as weekPage from './pages/week.js';
 import { rememberPendingShare } from './pages/share.js';
 import { isOnboardingDone } from './pages/onboarding.js';
-import { getResumableWorkout } from './pages/workout.js';
+import { getResumableWorkout, resumeHash } from './pages/workout.js';
 
 // ─── Init ───────────────────────────────────────────────────────────
 l10nInit();
@@ -79,7 +79,7 @@ function navigate() {
     if ((name === '' || name === 'home') && auth.isAuthenticated()) {
       const resume = getResumableWorkout();
       if (resume) {
-        location.hash = `#workout/${resume.dayNum}`;
+        location.hash = resumeHash(resume);
         return;
       }
     }

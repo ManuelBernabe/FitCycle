@@ -172,6 +172,13 @@ public class WeeklySummaryTests : IClassFixture<FitCycleApiFactory>
         Assert.Equal(50, w.GetProperty("week").GetProperty("minutes").GetInt32());
         Assert.True(w.GetProperty("days")[2].GetBoolean());
 
+        // The exercise picker's "recent" list: last sets of what was trained lately.
+        var recent = await c.GetFromJsonAsync<JsonElement>("/workouts/recent-exercises");
+        var bench = Assert.Single(recent.EnumerateArray());
+        Assert.Equal("Press banca", bench.GetProperty("name").GetString());
+        Assert.Equal("Pecho", bench.GetProperty("muscleGroupName").GetString());
+        Assert.Contains("\"weight\":80", bench.GetProperty("setDetails").GetString());
+
         Assert.False((await c.GetFromJsonAsync<JsonElement>("/push/weekly")).GetProperty("enabled").GetBoolean());
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync("/push/weekly", new { enabled = true, timeZone = "Nowhere/City", lang = "es" })).StatusCode);
         Assert.True((await c.PutAsJsonAsync("/push/weekly", new { enabled = true, timeZone = "Europe/Madrid", lang = "es" })).IsSuccessStatusCode);

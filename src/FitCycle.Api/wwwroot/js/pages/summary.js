@@ -284,7 +284,7 @@ function renderComparison(data, workouts) {
     // Exclude the workout we just saved (same timestamp ± a minute).
     return wDay === data.day && wTime < completedTime - 60000;
   });
-  if (!prev) return;
+  if (!prev || data.free) return; // a free or changed workout has no like-for-like session
 
   const prevDate = new Date(prev.completedAt || prev.CompletedAt);
   const prevVol = exercisesVolume(prev.exerciseLogs || prev.ExerciseLogs || []);

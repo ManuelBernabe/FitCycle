@@ -1,7 +1,7 @@
 // FitCycle Home Page — "Today" card (what to train now, one tap to start) + quick stats + shortcuts
 
 import { t, dayName, muscleGroup, exerciseName as exTranslate } from '../l10n.js';
-import { getResumableWorkout, discardResumableWorkout } from './workout.js';
+import { getResumableWorkout, discardResumableWorkout, resumeHash } from './workout.js';
 import { showConfirm, escapeHtml, skeleton, brandMark } from '../utils.js';
 import { icon as lineIcon } from '../icons.js';
 import { api } from '../api.js';
@@ -36,7 +36,7 @@ export function render() {
         ${resume ? `
         <button id="home-resume-workout" class="btn btn-block btn-lg home-main-btn home-resume-btn">
           <span>&#9654; ${t('ResumeWorkout')}</span>
-          <span class="home-resume-detail">${t('ResumeWorkoutDetail', dayName(resume.dayNum), resume.exerciseIndex + 1, resume.set + 1)}</span>
+          <span class="home-resume-detail">${t('ResumeWorkoutDetail', resume.free ? t('FreeWorkout') : dayName(resume.dayNum), resume.exerciseIndex + 1, resume.set + 1)}</span>
         </button>
         <button id="home-discard-workout" class="btn btn-block home-discard-btn">${t('DiscardWorkout')}</button>` : ''}
 
@@ -77,7 +77,7 @@ export function render() {
 export async function mount() {
   document.getElementById('home-resume-workout')?.addEventListener('click', () => {
     const r = getResumableWorkout();
-    location.hash = r ? `#workout/${r.dayNum}` : '#routines';
+    location.hash = resumeHash(r);
   });
   document.getElementById('home-discard-workout')?.addEventListener('click', async () => {
     if (!(await showConfirm(t('DiscardWorkoutConfirm')))) return;
@@ -164,7 +164,8 @@ function renderToday(routines, workouts) {
     el.innerHTML = `
       <div class="today-label">${t('Today')} · ${dayName(todayNum)}</div>
       <div class="today-title">${t('TodayNoRoutine')}</div>
-      <button class="btn btn-primary btn-block btn-lg home-main-btn" data-go="#routines">${t('TodayCreateRoutine')}</button>`;
+      <button class="btn btn-primary btn-block btn-lg home-main-btn" data-go="#routines">${t('TodayCreateRoutine')}</button>
+      <button class="btn btn-outline btn-block today-secondary" data-go="#workout/free">+ ${t('FreeWorkoutBtn')}</button>`;
     return;
   }
 
@@ -180,6 +181,7 @@ function renderToday(routines, workouts) {
       <div class="today-label">${t('Today')} · ${dayName(todayNum)}</div>
       <div class="today-title">&#128564; ${t('TodayRestDay')}</div>
       ${next !== null ? `<div class="today-meta">${t('TodayNext', `<strong>${dayName(next)}</strong>${nextGroups.length ? ' — ' + escapeHtml(nextGroups.join(' · ')) : ''}`)}</div>` : ''}
+      <button class="btn btn-primary btn-block btn-lg home-main-btn" data-go="#workout/free">+ ${t('FreeWorkoutBtn')}</button>
       <button class="btn btn-outline btn-block today-secondary" data-go="#routines">${t('ViewRoutine')}</button>`;
     return;
   }
@@ -203,7 +205,7 @@ function renderToday(routines, workouts) {
   ].filter(Boolean).map(x => `<span class="today-chip">${x}</span>`).join('');
 
   // An unfinished workout for today is already offered by the Resume button above.
-  const resumingToday = resume && resume.dayNum === todayNum;
+  const resumingToday = resume && !resume.free && resume.dayNum === todayNum;
   const action = resumingToday ? ''
     : doneToday
       ? `<button class="btn btn-outline btn-block today-secondary" data-go="#workout/${todayNum}">${t('TodayAgain')}</button>`
@@ -218,7 +220,8 @@ function renderToday(routines, workouts) {
     <div class="today-meta">${t('TodayMeta', exercises.length, totalSets)}</div>
     <ul class="today-list">${shown}${more}</ul>
     ${extras ? `<div class="today-chips">${extras}</div>` : ''}
-    ${action}`;
+    ${action}
+    <button type="button" class="today-free-link" data-go="#workout/free">${t('FreeWorkoutLink')}</button>`;
 }
 
 function renderQuickStats(workouts) {

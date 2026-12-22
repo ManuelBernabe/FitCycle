@@ -1,14 +1,20 @@
 // FitCycle Workout Page — exercise-by-exercise, set-by-set workout with rest timer
 
-import { t, dayName, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
+import { t, dayName, currentLanguage, muscleGroup as mgTranslate, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
 import { offline } from '../offline.js';
 import { auth } from '../auth.js';
-import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal, isTimedSet, fmtSecs } from '../utils.js';
+import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal, isTimedSet, fmtSecs, showConfirm, showAlert } from '../utils.js';
 import { getPlateaus, plateauChip, showPlateauAdvice } from './plateaus.js';
+import { pickExercise, askSwapScope, lastSetsOf, invalidatePickerCache } from './exercise-picker.js';
 import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
 let dayNum = 0;
+// Free workout (#workout/free): no routine day, exercises are added on the fly.
+let freeMode = false;
+// The session's exercise list no longer matches the routine (swapped / added / removed
+// exercises, extra sets, or a free workout): progress then stores the whole list.
+let customPlan = false;
 let exercises = [];
 let currentIndex = 0;
 let currentSet = 0;
@@ -63,6 +69,9 @@ function saveProgress() {
     updatedAt: new Date().toISOString(),
     restEndsAt: restOverlayEndsAt || 0,
     warmups: warmDone,
+    free: freeMode,
+    custom: customPlan,
+    plan: customPlan ? exercises : undefined,
     exercises: exercises.map(ex => ({
       exerciseId: ex.exerciseId || ex.ExerciseId || ex.id || ex.Id,
       setDetails: ex.setDetails,
@@ -118,13 +127,19 @@ export function discardResumableWorkout() {
 export function getResumableWorkout() {
   const saved = loadProgress();
   if (!isFresh(saved) || !Number.isFinite(saved.dayNum)) return null;
-  return { dayNum: saved.dayNum, exerciseIndex: saved.currentIndex || 0, set: saved.currentSet || 0 };
+  return { dayNum: saved.dayNum, free: !!saved.free, exerciseIndex: saved.currentIndex || 0, set: saved.currentSet || 0 };
+}
+
+/** Route of a resumable workout: #workout/free or #workout/<day>. */
+export function resumeHash(r) {
+  return r ? `#workout/${r.free ? 'free' : r.dayNum}` : '#routines';
 }
 
 // ── Render / Mount ──
 
 export function render(params) {
-  dayNum = parseInt(params);
+  freeMode = params === 'free';
+  dayNum = freeMode ? new Date().getDay() : parseInt(params);
   return `
     <div class="page no-tabs">
       <div id="workout-content">
@@ -135,7 +150,8 @@ export function render(params) {
 }
 
 export async function mount(params) {
-  dayNum = parseInt(params);
+  freeMode = params === 'free';
+  dayNum = freeMode ? new Date().getDay() : parseInt(params);
   timerForIndex = -1; // a new workout: each exercise loads its own rest again
 
   // The workout page pins the Prev/Next bar to the bottom of the viewport — lift the
@@ -144,10 +160,15 @@ export async function mount(params) {
   if (zoomFab) zoomFab.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 108px)';
 
   try {
-    const dayData = await api.get(`/routines/${dayNum}`);
+    // A swapped / extended session (or a free workout) resumes from its own stored list.
+    const savedEarly = loadProgress();
+    const resumeCustom = isFresh(savedEarly) && savedEarly.custom && Array.isArray(savedEarly.plan)
+      && !!savedEarly.free === freeMode && (freeMode || savedEarly.dayNum === dayNum);
+    if (freeMode && resumeCustom) dayNum = savedEarly.dayNum; // started before midnight
+    const dayData = freeMode ? null : await api.get(`/routines/${dayNum}`);
     const rawExercises = dayData?.exercises || dayData?.Exercises || [];
 
-    exercises = rawExercises.map(ex => {
+    exercises = rawExercises.map((ex, routineIdx) => {
       const sets = ex.sets || ex.Sets || 3;
       const reps = ex.reps || ex.Reps || 12;
       const weight = ex.weight || ex.Weight || 0;
@@ -166,10 +187,15 @@ export async function mount(params) {
       }
       const supersetGroup = ex.supersetGroup || ex.SupersetGroup || 0;
       const notes = ex.notes || ex.Notes || '';
-      return { ...ex, setDetails, supersetGroup, notes };
+      return { ...ex, setDetails, supersetGroup, notes, _routineIdx: routineIdx };
     });
+    customPlan = freeMode;
+    if (resumeCustom) {
+      exercises = savedEarly.plan;
+      customPlan = true;
+    }
 
-    if (exercises.length === 0) {
+    if (exercises.length === 0 && !freeMode && !resumeCustom) {
       document.getElementById('workout-content').innerHTML = `
         <div class="page-content">
           <div class="empty-state">
@@ -187,7 +213,7 @@ export async function mount(params) {
 
     // Pre-fill weights from last completed workout for this day
     prefillSource = null;
-    try {
+    if (!customPlan) try {
       const lastWorkout = await api.get(`/workouts/last-weights/${dayNum}`);
       console.log('[prefill] last-weights response for day', dayNum, lastWorkout);
       // 1) Same weekday's last session (keeps per-day schemes, e.g. heavy Monday / light
@@ -261,13 +287,14 @@ export async function mount(params) {
     // at workout time. Only the user's weights (their actual lift) get restored, since
     // those are progress data the user typed during the workout.
     const saved = loadProgress();
-    const isFreshProgress = isFresh(saved) && saved.dayNum === dayNum;
+    const isFreshProgress = isFresh(saved) && saved.dayNum === dayNum && !!saved.free === freeMode;
     if (isFreshProgress) {
       startedAt = saved.startedAt ? new Date(saved.startedAt) : new Date();
-      currentIndex = Math.min(saved.currentIndex || 0, exercises.length - 1);
+      currentIndex = Math.max(0, Math.min(saved.currentIndex || 0, exercises.length - 1));
       currentSet = saved.currentSet || 0;
       warmDone = saved.warmups && typeof saved.warmups === 'object' ? saved.warmups : {};
-      for (const savedEx of saved.exercises) {
+      // A custom list was restored whole (weights included): nothing to merge.
+      if (!customPlan) for (const savedEx of saved.exercises) {
         const match = exercises.find(ex =>
           (ex.exerciseId || ex.ExerciseId || ex.id || ex.Id) === savedEx.exerciseId
         );
@@ -284,7 +311,7 @@ export async function mount(params) {
           if (sameShape && isRir(savedEx.setDetails[i].rir)) match.setDetails[i].rir = savedEx.setDetails[i].rir;
         }
       }
-      if (currentSet >= exercises[currentIndex].setDetails.length) currentSet = 0;
+      if (exercises[currentIndex] && currentSet >= exercises[currentIndex].setDetails.length) currentSet = 0;
     } else {
       if (saved) clearProgress(); // Discard stale progress
       startedAt = new Date();
@@ -294,7 +321,8 @@ export async function mount(params) {
     }
     warmOpen = {};
 
-    renderExercise();
+    if (exercises.length === 0) renderEmptySession();
+    else renderExercise();
     // Persist right away so the session is resumable even if iOS kills the app before
     // the first autosave tick (and so it moves from the legacy sessionStorage slot).
     saveProgress();
@@ -459,7 +487,7 @@ function renderExercise() {
         <button id="toggle-exercise-list" class="btn btn-ghost text-primary" style="font-size:12px;padding:4px 8px;">
           ${showExerciseList ? '&#9650; ' + t('Exercises') : '&#9660; ' + t('Exercises')} (${exercises.length})
         </button>
-        <div class="status-text" style="font-size:12px;">${dayName(dayNum)}</div>
+        <div class="status-text" style="font-size:12px;">${freeMode ? t('FreeWorkout') : dayName(dayNum)}</div>
       </div>
 
       <div id="exercise-list-panel" style="display:${showExerciseList ? 'block' : 'none'};margin-bottom:8px;">
@@ -493,6 +521,7 @@ function renderExercise() {
             <div style="font-size:12px;color:var(--primary);font-weight:600;">${t('ExerciseProgress', currentIndex + 1, exercises.length)}</div>
             <div class="workout-exercise-name">${escapeHtml(exName)}</div>
             <div style="font-size:13px;color:gray;">${mgTranslate(exMuscle)}</div>
+            ${ex._swappedFrom ? `<div class="wk-swapped">${t('SwappedFrom', escapeHtml(exTranslate(ex._swappedFrom)))}</div>` : ''}
             <div id="plateau-slot">${plateauChip(currentPlateau())}</div>
             ${ssPartnerName ? `
               <div style="margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -515,10 +544,15 @@ function renderExercise() {
           <button id="workout-tips-btn" class="video-btn" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;background:#ffc107;color:#000;" title="${t('FormTips')}">💡 ${t('FormTips')}</button>
           <button id="workout-history-btn" class="video-btn" style="flex:1;justify-content:center;padding:7px 4px;font-size:12px;background:var(--primary);color:#fff;" title="${t('ExerciseHistory')}">📊 ${t('ExerciseHistory')}</button>
         </div>
+        <div class="wk-edit-bar">
+          <button type="button" id="wk-swap" class="wk-edit-btn">⇄ ${t('SwapExercise')}</button>
+          <button type="button" id="wk-add" class="wk-edit-btn">+ ${t('AddExerciseBar')}</button>
+          <button type="button" id="wk-remove" class="wk-edit-btn danger">✕ ${t('RemoveExercise')}</button>
+        </div>
 
         </div>
         <div class="wk-col-sets">
-        <div class="set-indicator" style="margin:6px 0;">${setDots}</div>
+        <div class="set-indicator" style="margin:6px 0;">${setDots}<button type="button" id="wk-add-set" class="wk-add-set" title="${t('AddSetTip')}">+ ${t('AddSetShort')}</button></div>
 
         ${currentSet === 0 && !timed ? `<div id="warmup-box">${buildWarmupBox(ex, currentSetData.weight)}</div>` : ''}
 
@@ -634,6 +668,8 @@ function renderExercise() {
         </div>
         </div>
       </div>
+
+      ${freeMode && isWorkoutEnd ? `<button type="button" id="wk-add-end" class="btn btn-outline btn-block wk-add-end">+ ${t('AddAnotherExercise')}</button>` : ''}
 
       <div class="workout-bottom-nav" style="position:fixed;left:0;right:0;bottom:0;z-index:100;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);padding:8px 20px calc(env(safe-area-inset-bottom, 0px) + 8px);box-shadow:0 -4px 14px rgba(0,0,0,0.12);">
         <button id="workout-prev" class="btn btn-outline" style="padding:10px;background:var(--card-bg);" ${currentIndex === 0 && currentSet === 0 ? 'disabled' : ''}>
@@ -826,6 +862,11 @@ function renderExercise() {
   stopTempoMetronome(); // fresh DOM — the old metronome's highlighted spans are gone
 
   document.getElementById('workout-history-btn')?.addEventListener('click', showExerciseHistoryModal);
+  document.getElementById('wk-swap')?.addEventListener('click', onSwapExercise);
+  document.getElementById('wk-add')?.addEventListener('click', onAddExercise);
+  document.getElementById('wk-add-end')?.addEventListener('click', onAddExercise);
+  document.getElementById('wk-remove')?.addEventListener('click', onRemoveExercise);
+  document.getElementById('wk-add-set')?.addEventListener('click', onAddSet);
   document.getElementById('tempo-metro-btn')?.addEventListener('click', toggleTempoMetronome);
   document.getElementById('plate-calc-btn')?.addEventListener('click', () => {
     saveCurrentSetValues(); // commit whatever is typed in the weight input first
@@ -2377,6 +2418,242 @@ function showLivePRToast(message) {
   }, 3500);
 }
 
+// ── Change the session: swap / add / remove exercises, extra sets, free workout ──
+
+function exName(ex) {
+  return ex?.exerciseName || ex?.ExerciseName || ex?.name || ex?.Name || '';
+}
+
+function blurAndSave() {
+  if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+  if (exercises[currentIndex]) saveCurrentSetValues();
+}
+
+/** A superset needs two exercises: a partner left alone becomes a normal exercise. */
+function fixLoneSupersets() {
+  const counts = {};
+  for (const ex of exercises) if (ex.supersetGroup > 0) counts[ex.supersetGroup] = (counts[ex.supersetGroup] || 0) + 1;
+  for (const ex of exercises) if (ex.supersetGroup > 0 && counts[ex.supersetGroup] < 2) ex.supersetGroup = 0;
+}
+
+/**
+ * A session exercise for a catalog exercise. Sets follow `template` (reps / hold time);
+ * weights come from the last time you did it, which also feeds the progression hint.
+ */
+function sessionExercise(pick, template, extra = {}) {
+  const c = pick.exercise;
+  const last = lastSetsOf(pick.recent);
+  const setDetails = template.map((s, i) => {
+    const src = last ? (last[i] || last[last.length - 1]) : null;
+    const base = isTimedSet(s)
+      ? { reps: 0, secs: Math.round(Number(s.secs)), weight: 0, tempoPos: 0, tempoNeg: 0, grip: '' }
+      : { reps: Number(s.reps) || 10, weight: 0, tempoPos: s.tempoPos || 0, tempoNeg: s.tempoNeg || 0, grip: '' };
+    if (src && Number(src.weight) > 0) base.weight = Number(src.weight);
+    return base;
+  });
+  return {
+    exerciseId: c.id,
+    exerciseName: c.name,
+    muscleGroupName: pick.groupName || '',
+    imageUrl: c.imageUrl || '',
+    videoUrl: c.videoUrl || '',
+    setDetails,
+    supersetGroup: 0,
+    notes: '',
+    restSeconds: null,
+    ...(last ? { _lastSets: last } : {}),
+    ...extra,
+  };
+}
+
+function afterSessionChange() {
+  customPlan = true;
+  warmOpen = {};
+  stopTimer();
+  saveProgress();
+  if (exercises.length === 0) renderEmptySession();
+  else renderExercise();
+  window.scrollTo(0, 0);
+}
+
+async function onSwapExercise() {
+  blurAndSave();
+  const ex = exercises[currentIndex];
+  if (!ex) return;
+  const oldName = exName(ex);
+  const altId = ex.alternateExerciseId || ex.AlternateExerciseId || null;
+  const pick = await pickExercise({
+    title: t('SwapTitle', exTranslate(oldName)),
+    group: ex.muscleGroupName || ex.MuscleGroupName || '',
+    exclude: [oldName],
+    suggestIds: altId ? [altId] : [],
+  });
+  if (!pick) return;
+
+  // Only a routine exercise can be changed in the routine too.
+  let scope = 'today';
+  if (!freeMode && Number.isInteger(ex._routineIdx)) {
+    scope = await askSwapScope(pick.exercise.name, dayName(dayNum));
+    if (!scope) return;
+  }
+
+  // Sets already done stay with the old exercise; the rest move to the new one.
+  const done = Math.min(currentSet, ex.setDetails.length);
+  const remaining = ex.setDetails.slice(done);
+  const newEx = sessionExercise(pick, remaining.length ? remaining : ex.setDetails, {
+    restSeconds: ex.restSeconds ?? null,
+    _swappedFrom: ex._swappedFrom || oldName,
+  });
+  if (done > 0 && remaining.length > 0) {
+    ex.setDetails = ex.setDetails.slice(0, done);
+    exercises.splice(currentIndex + 1, 0, newEx);
+    currentIndex++;
+  } else {
+    newEx.supersetGroup = ex.supersetGroup || 0;
+    newEx._routineIdx = ex._routineIdx;
+    exercises[currentIndex] = newEx;
+  }
+  fixLoneSupersets();
+  currentSet = 0;
+  haptic('success');
+  afterSessionChange();
+
+  if (scope === 'routine') {
+    try {
+      await saveSwapInRoutine(ex, pick.exercise);
+      showSessionToast(t('SwapSavedRoutine', currentLanguage() === 'en' ? dayName(dayNum) : dayName(dayNum).toLowerCase()));
+    } catch (err) {
+      showAlert(t('ErrorFmt', err.message));
+    }
+  }
+}
+
+/** Puts the new exercise in the routine day, in the same slot (and same week of a biweekly pair). */
+async function saveSwapInRoutine(oldEx, catalogEx) {
+  const day = await api.get(`/routines/${dayNum}`);
+  const list = day?.exercises || day?.Exercises || [];
+  const idOf = e => e.baseExerciseId || e.BaseExerciseId || e.exerciseId || e.ExerciseId;
+  const oldId = oldEx.exerciseId || oldEx.ExerciseId;
+  let idx = oldEx._routineIdx;
+  const fits = e => e && ((e.exerciseId ?? e.ExerciseId) === oldId || idOf(e) === oldId);
+  if (!fits(list[idx])) idx = list.findIndex(fits);
+  if (idx < 0) throw new Error(t('SwapRoutineMissing'));
+  const exercisesIn = list.map((e, i) => {
+    const alt = e.alternateExerciseId ?? e.AlternateExerciseId ?? null;
+    const onAltWeek = e.isAlternateWeek || e.IsAlternateWeek;
+    let exerciseId = idOf(e);
+    let alternateExerciseId = alt;
+    if (i === idx) {
+      if (onAltWeek && alt) alternateExerciseId = catalogEx.id; else exerciseId = catalogEx.id;
+    }
+    return {
+      exerciseId,
+      sets: e.sets ?? e.Sets,
+      reps: e.reps ?? e.Reps,
+      weight: e.weight ?? e.Weight ?? 0,
+      setDetails: e.setDetails ?? e.SetDetails ?? '',
+      supersetGroup: e.supersetGroup ?? e.SupersetGroup ?? 0,
+      notes: e.notes ?? e.Notes ?? '',
+      alternateExerciseId: alternateExerciseId || null,
+      restSeconds: e.restSeconds ?? e.RestSeconds ?? null,
+    };
+  });
+  const groupIds = (day.muscleGroups || day.MuscleGroups || []).map(g => g.id ?? g.Id);
+  if (catalogEx.muscleGroupId && !groupIds.includes(catalogEx.muscleGroupId)) groupIds.push(catalogEx.muscleGroupId);
+  await api.put(`/routines/${dayNum}`, {
+    muscleGroupIds: groupIds,
+    exercises: exercisesIn,
+    cardioType: day.cardioType ?? day.CardioType ?? '',
+    cardioMinutes: day.cardioMinutes ?? day.CardioMinutes ?? 0,
+    absExercise: day.absExercise ?? day.AbsExercise ?? '',
+    absSets: day.absSets ?? day.AbsSets ?? 0,
+    absReps: day.absReps ?? day.AbsReps ?? 0,
+  });
+  try { await api.invalidateCache('/routines'); } catch { /* */ }
+  offline.invalidateCache('/routines');
+}
+
+async function onAddExercise() {
+  blurAndSave();
+  const cur = exercises[currentIndex];
+  const pick = await pickExercise({
+    title: t('PickerAddTitle'),
+    group: freeMode && cur ? (cur.muscleGroupName || '') : '',
+    exclude: exercises.map(exName),
+    askSets: true,
+  });
+  if (!pick) return;
+  const template = Array.from({ length: pick.sets }, () => ({ reps: pick.reps }));
+  const newEx = sessionExercise(pick, template, { _added: true });
+  // Right after the current exercise (after both partners of a superset).
+  let at = exercises.length ? currentIndex + 1 : 0;
+  if (cur?.supersetGroup > 0) {
+    const pairEnd = exercises.reduce((m, e, i) => e.supersetGroup === cur.supersetGroup ? Math.max(m, i) : m, currentIndex);
+    at = pairEnd + 1;
+  }
+  exercises.splice(at, 0, newEx);
+  currentIndex = at;
+  currentSet = 0;
+  haptic('success');
+  afterSessionChange();
+}
+
+async function onRemoveExercise() {
+  blurAndSave();
+  const ex = exercises[currentIndex];
+  if (!ex) return;
+  if (!await showConfirm(t('RemoveExerciseConfirm', exTranslate(exName(ex))))) return;
+  exercises.splice(currentIndex, 1);
+  fixLoneSupersets();
+  currentIndex = Math.max(0, Math.min(currentIndex, exercises.length - 1));
+  currentSet = 0;
+  afterSessionChange();
+}
+
+/** One more set like the last one (same reps / time and weight). */
+function onAddSet() {
+  blurAndSave();
+  const ex = exercises[currentIndex];
+  if (!ex) return;
+  const last = ex.setDetails[ex.setDetails.length - 1] || { reps: 10, weight: 0 };
+  const copy = { ...last };
+  delete copy.rir;
+  ex.setDetails.push(copy);
+  haptic('tap');
+  customPlan = true;
+  saveProgress();
+  renderExercise();
+}
+
+function showSessionToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'session-toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+/** No exercises yet (free workout just started, or every exercise was removed). */
+function renderEmptySession() {
+  const container = document.getElementById('workout-content');
+  if (!container) return;
+  container.innerHTML = `
+    <button id="workout-back" class="floating-back-btn" style="bottom:calc(env(safe-area-inset-bottom, 0px) + 24px);">${t('Back')}</button>
+    <div class="page-content">
+      <div class="free-start">
+        <div class="free-start-icon">🏋️</div>
+        <div class="free-start-title">${freeMode ? t('FreeWorkout') : dayName(dayNum)}</div>
+        <div class="free-start-text">${t('FreeWorkoutIntro')}</div>
+        <button type="button" id="wk-add-first" class="btn btn-primary btn-block btn-lg">+ ${t('AddExerciseShort')}</button>
+      </div>
+    </div>`;
+  document.getElementById('wk-add-first')?.addEventListener('click', onAddExercise);
+  document.getElementById('workout-back')?.addEventListener('click', () => {
+    saveProgress();
+    location.hash = freeMode ? '#home' : '#routines';
+  });
+}
+
 async function finishWorkout() {
   stopTimer();
   if (autosaveInterval) { clearInterval(autosaveInterval); autosaveInterval = null; }
@@ -2388,6 +2665,7 @@ async function finishWorkout() {
   }
   // Defensive: re-capture the current set's values right before serializing.
   saveCurrentSetValues();
+  if (exercises.length === 0) { showAlert(t('FreeWorkoutNothing')); return; }
   const completedAt = new Date();
 
   const exerciseLogs = exercises.map(ex => ({
@@ -2449,8 +2727,10 @@ async function finishWorkout() {
   haptic(prs.length > 0 ? 'pr' : 'finish');
   confetti(prs.length > 0 ? 3500 : 2000);
 
+  invalidatePickerCache(); // "recent exercises" now include this session
   sessionStorage.setItem('workout_summary', JSON.stringify({
     day: dayNum,
+    free: freeMode || exercises.some(ex => ex._added || ex._swappedFrom),
     startedAt: startedAt.toISOString(),
     completedAt: completedAt.toISOString(),
     exercises: exerciseLogs,
