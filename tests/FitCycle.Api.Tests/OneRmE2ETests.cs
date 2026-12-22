@@ -82,3 +82,55 @@ public class OneRmE2ETests : IClassFixture<FitCycleApiFactory>
         Assert.Equal(0, empty.GetArrayLength());
     }
 }
+
+/// <summary>
+/// last-weights: exercises missing from the same-weekday session fall back to their latest
+/// log from any day (so weight prefill and the progression hint work after a day change or
+/// an import), while exercises the same-weekday session has are not repeated.
+/// </summary>
+public class LastWeightsFallbackE2ETests : IClassFixture<FitCycleApiFactory>
+{
+    private readonly FitCycleApiFactory _factory;
+    public LastWeightsFallbackE2ETests(FitCycleApiFactory factory) => _factory = factory;
+
+    [Fact]
+    public async Task Latest_log_from_any_day_fills_the_gaps()
+    {
+        var admin = _factory.CreateClient();
+        var login = await admin.PostAsJsonAsync("/auth/login", new { username = "admin", password = "Admin123!" });
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            JsonDocument.Parse(await login.Content.ReadAsStringAsync()).RootElement.GetProperty("accessToken").GetString());
+        var username = "w" + Guid.NewGuid().ToString("N")[..10];
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/users", new { username, email = $"{username}@test.local", password = "Passw0rd!x", role = "Standard" })).StatusCode);
+        var c = _factory.CreateClient();
+        login = await c.PostAsJsonAsync("/auth/login", new { username, password = "Passw0rd!x" });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            JsonDocument.Parse(await login.Content.ReadAsStringAsync()).RootElement.GetProperty("accessToken").GetString());
+
+        async Task Log(DateTime when, string name, double w)
+        {
+            var res = await c.PostAsJsonAsync("/workouts", new
+            {
+                day = (int)DayOfWeek.Monday, startedAt = when.AddMinutes(-40), completedAt = when,
+                exercises = new[] { new { exerciseId = 0, exerciseName = name, sets = 1, reps = 5, weight = (decimal)w, muscleGroupName = "", setDetails = $"[{{\"reps\":5,\"weight\":{w}}}]" } },
+            });
+            Assert.True(res.IsSuccessStatusCode);
+        }
+        var now = DateTime.UtcNow;
+        await Log(now.AddDays(-20), "Sentadilla", 90);
+        await Log(now.AddDays(-10), "Sentadilla", 95);   // latest squat
+        await Log(now.AddDays(-5), "Press banca", 70);   // Monday session = latest Monday
+
+        // Ask for Monday: the latest Monday session only has the bench; squat comes from fallback.
+        var body = await c.GetFromJsonAsync<JsonElement>($"/workouts/last-weights/{(int)DayOfWeek.Monday}");
+        Assert.Equal("Press banca", Assert.Single(body.GetProperty("exercises").EnumerateArray()).GetProperty("name").GetString());
+        var fb = Assert.Single(body.GetProperty("latestByExercise").EnumerateArray());
+        Assert.Equal("Sentadilla", fb.GetProperty("name").GetString());
+        Assert.Equal(95, fb.GetProperty("weight").GetDecimal());
+
+        // A day with no session at all still gets every exercise's latest log.
+        body = await c.GetFromJsonAsync<JsonElement>($"/workouts/last-weights/{(int)DayOfWeek.Friday}");
+        Assert.Equal(0, body.GetProperty("exercises").GetArrayLength());
+        Assert.Equal(2, body.GetProperty("latestByExercise").GetArrayLength());
+    }
+}

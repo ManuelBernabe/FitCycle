@@ -186,58 +186,59 @@ export async function mount(params) {
     try {
       const lastWorkout = await api.get(`/workouts/last-weights/${dayNum}`);
       console.log('[prefill] last-weights response for day', dayNum, lastWorkout);
-      if (lastWorkout?.exercises?.length) {
-        let filled = 0;
-        let matchedExercises = 0;
-        for (const lastEx of lastWorkout.exercises) {
-          let match = exercises.find(ex => {
-            const routineId = ex.exerciseId ?? ex.ExerciseId ?? ex.id ?? ex.Id;
-            return routineId === lastEx.exerciseId;
+      // 1) Same weekday's last session (keeps per-day schemes, e.g. heavy Monday / light
+      //    Thursday). 2) For exercises it doesn't cover, the latest log from ANY day — so
+      //    prefill and the progression hint also work when the exercise is trained on
+      //    other days or the history came from Strong/Hevy.
+      const findMatch = (lastEx) => {
+        let match = exercises.find(ex => (ex.exerciseId ?? ex.ExerciseId ?? ex.id ?? ex.Id) === lastEx.exerciseId && lastEx.exerciseId > 0);
+        // Re-imports can move a movement to a NEW Exercise.Id (full trainer wording →
+        // new catalog row). Fall back to matching by name so the weights history
+        // survives a re-import instead of prefilling zeros.
+        if (!match && lastEx.name) {
+          const lastName = String(lastEx.name).trim().toLowerCase();
+          match = exercises.find(ex => {
+            const exName = (ex.exerciseName ?? ex.ExerciseName ?? ex.name ?? ex.Name ?? '').trim().toLowerCase();
+            return exName && exName === lastName;
           });
-          // Re-imports can move a movement to a NEW Exercise.Id (full trainer wording →
-          // new catalog row). Fall back to matching by name so the weights history
-          // survives a re-import instead of prefilling zeros.
-          if (!match && lastEx.name) {
-            const lastName = String(lastEx.name).trim().toLowerCase();
-            match = exercises.find(ex => {
-              const exName = (ex.exerciseName ?? ex.ExerciseName ?? ex.name ?? ex.Name ?? '').trim().toLowerCase();
-              return exName && exName === lastName;
-            });
-          }
-          if (!match) {
-            console.log('[prefill] no match for exerciseId', lastEx.exerciseId, lastEx.name || '');
-            continue;
-          }
-          matchedExercises++;
-          let lastSetDetails = null;
-          try { lastSetDetails = lastEx.setDetails ? JSON.parse(lastEx.setDetails) : null; } catch { }
-          // Keep the raw per-set history on the exercise: the per-set progression hint
-          // compares what was actually LIFTED last session against today's plan.
-          if (Array.isArray(lastSetDetails) && lastSetDetails.length > 0) {
-            match._lastSets = lastSetDetails;
-          }
-          if (Array.isArray(lastSetDetails) && lastSetDetails.length > 0) {
-            for (let i = 0; i < match.setDetails.length; i++) {
-              const src = i < lastSetDetails.length ? lastSetDetails[i] : lastSetDetails[lastSetDetails.length - 1];
-              // Only WEIGHT is prefilled from history — reps belong to the plan and stay
-              // as defined in the routine. Otherwise reducing reps in one session (e.g. 12
-              // instead of the planned 20) would silently rewrite the plan for next time.
-              if (src.weight > 0) { match.setDetails[i].weight = src.weight; filled++; }
-            }
-          } else if (lastEx.weight > 0) {
-            for (const sd of match.setDetails) { sd.weight = lastEx.weight; filled++; }
-          }
         }
-        console.log('[prefill] filled', filled, 'sets across', matchedExercises, 'exercises');
-        if (filled > 0) {
-          prefillSource = {
-            date: lastWorkout.date,
-            exerciseCount: matchedExercises,
-            setCount: filled
-          };
+        return match;
+      };
+      let filled = 0;
+      let matchedExercises = 0;
+      let newestDate = null;
+      const applyHistory = (lastEx, date) => {
+        const match = findMatch(lastEx);
+        if (!match || match._lastSets || match._prefilled) return;
+        match._prefilled = true;
+        matchedExercises++;
+        if (date && (!newestDate || new Date(date) > new Date(newestDate))) newestDate = date;
+        let lastSetDetails = null;
+        try { lastSetDetails = lastEx.setDetails ? JSON.parse(lastEx.setDetails) : null; } catch { }
+        // Keep the raw per-set history on the exercise: the per-set progression hint
+        // compares what was actually LIFTED last session against today's plan.
+        if (Array.isArray(lastSetDetails) && lastSetDetails.length > 0) {
+          match._lastSets = lastSetDetails;
+          for (let i = 0; i < match.setDetails.length; i++) {
+            const src = i < lastSetDetails.length ? lastSetDetails[i] : lastSetDetails[lastSetDetails.length - 1];
+            // Only WEIGHT is prefilled from history — reps belong to the plan and stay
+            // as defined in the routine. Otherwise reducing reps in one session (e.g. 12
+            // instead of the planned 20) would silently rewrite the plan for next time.
+            if (src.weight > 0) { match.setDetails[i].weight = src.weight; filled++; }
+          }
+        } else if (lastEx.weight > 0) {
+          for (const sd of match.setDetails) { sd.weight = lastEx.weight; filled++; }
         }
-      } else {
-        console.log('[prefill] no previous workout for this day');
+      };
+      for (const lastEx of lastWorkout?.exercises || []) applyHistory(lastEx, lastWorkout.date);
+      for (const lastEx of lastWorkout?.latestByExercise || []) applyHistory(lastEx, lastEx.date);
+      console.log('[prefill] filled', filled, 'sets across', matchedExercises, 'exercises');
+      if (filled > 0) {
+        prefillSource = {
+          date: lastWorkout?.date || newestDate,
+          exerciseCount: matchedExercises,
+          setCount: filled
+        };
       }
     } catch (err) { console.warn('[prefill] failed:', err); }
 
@@ -555,7 +556,7 @@ function renderExercise() {
               style="display:block;margin:8px auto 0;border:none;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;
                 background:${setHint.completed ? 'linear-gradient(135deg,#28a745,#20c997)' : 'linear-gradient(135deg,#546e7a,#78909c)'};
                 box-shadow:0 2px 6px rgba(0,0,0,0.2);">
-              ${t(setHint.completed ? 'SetHintProgress' : 'SetHintRepeat', setHint.lastW, setHint.lastR + (isRir(setHint.lastRir) ? ' · RIR ' + rirText(setHint.lastRir) : ''), setHint.target)}
+              ${t(setHint.completed ? 'SetHintProgress' : 'SetHintRepeat', Number(setHint.lastW).toLocaleString(), setHint.lastR + (isRir(setHint.lastRir) ? ' · RIR ' + rirText(setHint.lastRir) : ''), Number(setHint.target).toLocaleString())}
             </button>
           ` : ''}
           ${(currentSetData.tempoPos > 0 || currentSetData.tempoNeg > 0 || currentSetData.grip) ? `

@@ -445,8 +445,26 @@ public static class WorkoutEndpoints
                 .OrderByDescending(s => s.CompletedAt)
                 .FirstOrDefault();
 
+            // Fallback for exercises the same-weekday session doesn't have (trained on another
+            // day, day changed, or history imported from Strong/Hevy): the latest log of each
+            // exercise from ANY day, by name, so weight prefill and the progression hint work.
+            var sameDayNames = lastSession?.ExerciseLogs.Select(l => l.ExerciseName.Trim().ToLower()).ToHashSet() ?? [];
+            var latestByExercise = db.WorkoutExerciseLogs
+                .Where(l => l.WorkoutSession!.UserId == userId)
+                .Select(l => new { l.ExerciseId, l.ExerciseName, l.Weight, l.Reps, l.Sets, l.SetDetails, l.WorkoutSession!.CompletedAt })
+                .AsEnumerable()
+                .Where(l => !string.IsNullOrWhiteSpace(l.ExerciseName) && !sameDayNames.Contains(l.ExerciseName.Trim().ToLower()))
+                .GroupBy(l => l.ExerciseName.Trim().ToLower())
+                .Select(g => g.OrderByDescending(l => l.CompletedAt).First())
+                .Select(l => new
+                {
+                    exerciseId = l.ExerciseId, name = l.ExerciseName, weight = l.Weight, reps = l.Reps,
+                    sets = l.Sets, setDetails = l.SetDetails, date = l.CompletedAt,
+                })
+                .ToList();
+
             if (lastSession is null)
-                return Results.Ok(new { exercises = Array.Empty<object>() });
+                return Results.Ok(new { exercises = Array.Empty<object>(), latestByExercise });
 
             var exerciseWeights = lastSession.ExerciseLogs.Select(log => new
             {
@@ -460,7 +478,7 @@ public static class WorkoutEndpoints
                 setDetails = log.SetDetails
             }).ToList();
 
-            return Results.Ok(new { date = lastSession.CompletedAt, exercises = exerciseWeights });
+            return Results.Ok(new { date = lastSession.CompletedAt, exercises = exerciseWeights, latestByExercise });
         })
         .WithName("GetLastWeights")
         .RequireAuthorization();
