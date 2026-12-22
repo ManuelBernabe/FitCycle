@@ -7,11 +7,14 @@ import { auth } from '../auth.js';
 import { escapeHtml, haptic, estimate1RM, celebrate, confetti, showVideoModal, isTimedSet, fmtSecs, showConfirm, showAlert } from '../utils.js';
 import { getPlateaus, plateauChip, showPlateauAdvice } from './plateaus.js';
 import { pickExercise, askSwapScope, lastSetsOf, invalidatePickerCache } from './exercise-picker.js';
+import { getDeload, deloadWeight, deloadSets } from '../deload.js';
+import { icon as lineIcon } from '../icons.js';
 import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
 let dayNum = 0;
 // Free workout (#workout/free): no routine day, exercises are added on the fly.
 let freeMode = false;
+let deload = null; // the deload-week state when it's on this week, else null
 // The session's exercise list no longer matches the routine (swapped / added / removed
 // exercises, extra sets, or a free workout): progress then stores the whole list.
 let customPlan = false;
@@ -215,6 +218,10 @@ export async function mount(params) {
       return;
     }
 
+    // Deload week: half the sets at ~90 % of the weight, no progression hints.
+    const dl = await getDeload();
+    deload = dl?.active ? dl : null;
+
     // Pre-fill weights from last completed workout for this day
     prefillSource = null;
     if (!customPlan) try {
@@ -271,7 +278,7 @@ export async function mount(params) {
       // weight). When the whole range was done, reps stay at the bottom and the hint
       // offers the heavier weight instead.
       for (const ex of exercises) {
-        if (!ex.repsMax || !ex._lastSets) continue;
+        if (deload || !ex.repsMax || !ex._lastSets) continue;
         ex.setDetails.forEach((sd, i) => {
           const h = repRange(ex, i) ? suggestRangeSet(ex, i) : null;
           if (h && !h.completed) sd.reps = h.targetReps;
@@ -285,6 +292,15 @@ export async function mount(params) {
         };
       }
     } catch (err) { console.warn('[prefill] failed:', err); }
+
+    // A routine day in a deload week: keep the first half of the sets, lighter. A custom
+    // list (swapped / free) was built or restored already in its final shape.
+    if (deload && !customPlan) {
+      for (const ex of exercises) {
+        ex.setDetails = ex.setDetails.slice(0, deloadSets(ex.setDetails.length, deload.setsFactor || 0.5));
+        for (const sd of ex.setDetails) sd.weight = deloadWeight(sd.weight, deload.weightFactor || 0.9);
+      }
+    }
 
     // Background: all-time bests for live PR detection (never blocks the workout UI).
     loadBestWeights();
@@ -473,7 +489,7 @@ function renderExercise() {
 
   // Per-set progression hint from the LAST recorded session (double progression:
   // completed planned reps → +increment; fell short → repeat the weight).
-  const setHint = suggestSetWeight(ex, currentSet);
+  const setHint = deload ? null : suggestSetWeight(ex, currentSet);
 
   // After the timer auto-advanced (or was reset), `timerSeconds` can be 0 — which would
   // render the pickers as 00:00 and the next Start press would no-op. Restore the user's
@@ -520,6 +536,8 @@ function renderExercise() {
           <button id="prefill-dismiss" style="background:none;border:none;color:var(--success-text);font-size:16px;cursor:pointer;line-height:1;">&#10005;</button>
         </div>
       ` : ''}
+
+      ${deload ? `<div class="deload-banner">${lineIcon('battery')} <span><strong>${t('DeloadActive')}</strong> · ${t('DeloadWorkoutDesc')}</span></div>` : ''}
 
       <div class="card workout-exercise">
         <div class="wk-col-info">
@@ -2747,6 +2765,7 @@ async function finishWorkout() {
     startedAt: startedAt.toISOString(),
     completedAt: completedAt.toISOString(),
     exercises: exerciseLogs,
+    deload: !!deload,
   };
 
   let prs = [];
@@ -2790,6 +2809,7 @@ async function finishWorkout() {
   sessionStorage.setItem('workout_summary', JSON.stringify({
     day: dayNum,
     free: freeMode || exercises.some(ex => ex._added || ex._swappedFrom),
+    deload: !!deload,
     startedAt: startedAt.toISOString(),
     completedAt: completedAt.toISOString(),
     exercises: exerciseLogs,

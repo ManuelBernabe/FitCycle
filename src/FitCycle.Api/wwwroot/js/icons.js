@@ -36,6 +36,7 @@ const ICONS = {
   moon: P('M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z'),
   lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/>' + P('M8 11V7.5a4 4 0 0 1 8 0V11'),
   zap: P('M13 2L4.5 13.5H11L10 22l8.5-11.5H12z'),
+  battery: '<rect x="2.5" y="7" width="17" height="10" rx="2.5"/>' + P('M22 11v2M6.5 10.5v3M10 10.5v3'),
   level1: P('M6 20v-4') + '<g opacity=".3">' + P('M12 20v-9M18 20V6') + '</g>',
   level2: P('M6 20v-4M12 20v-9') + '<g opacity=".3">' + P('M18 20V6') + '</g>',
   level3: P('M6 20v-4M12 20v-9M18 20V6'),

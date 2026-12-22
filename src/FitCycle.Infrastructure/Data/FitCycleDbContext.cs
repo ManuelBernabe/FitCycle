@@ -26,6 +26,7 @@ public class FitCycleDbContext : DbContext
     public DbSet<GoalEntity> Goals => Set<GoalEntity>();
     public DbSet<WorkoutReminderEntity> WorkoutReminders => Set<WorkoutReminderEntity>();
     public DbSet<SharedRoutineEntity> SharedRoutines => Set<SharedRoutineEntity>();
+    public DbSet<DeloadWeekEntity> DeloadWeeks => Set<DeloadWeekEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -179,6 +180,13 @@ public class FitCycleDbContext : DbContext
             e.Property(r => r.Lang).IsRequired().HasMaxLength(5);
             e.Property(r => r.LastHandledDate).HasMaxLength(10);
             e.Property(r => r.WeeklyLastWeek).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<DeloadWeekEntity>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.HasIndex(d => new { d.UserId, d.WeekStart }).IsUnique();
+            e.Property(d => d.WeekStart).IsRequired().HasMaxLength(10);
         });
 
         modelBuilder.Entity<SharedRoutineEntity>(e =>

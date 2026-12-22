@@ -37,6 +37,7 @@ export function render() {
         <div class="summary-check">&#10003;</div>
         <div class="summary-title">${t('WorkoutCompleted')}</div>
         <div style="margin-top:4px;opacity:0.8">${dayName(completedAt.getDay())} — ${completedAt.toLocaleDateString()}</div>
+        ${data.deload ? `<div class="summary-deload">${t('DeloadSummary')}</div>` : ''}
       </div>
       <div class="summary-stats" style="grid-template-columns:repeat(2,1fr);">
         <div class="summary-stat">
@@ -284,7 +285,7 @@ function renderComparison(data, workouts) {
     // Exclude the workout we just saved (same timestamp ± a minute).
     return wDay === data.day && wTime < completedTime - 60000;
   });
-  if (!prev || data.free) return; // a free or changed workout has no like-for-like session
+  if (!prev || data.free || data.deload) return; // a free, changed or deload workout has no like-for-like session
 
   const prevDate = new Date(prev.completedAt || prev.CompletedAt);
   const prevVol = exercisesVolume(prev.exerciseLogs || prev.ExerciseLogs || []);

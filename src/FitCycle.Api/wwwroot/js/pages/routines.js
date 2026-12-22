@@ -7,6 +7,7 @@ import { offline } from '../offline.js';
 import { escapeHtml, showAlert, showConfirm, skeleton, isTimedSet, fmtSecs } from '../utils.js';
 import { icon } from '../icons.js';
 import { startShareRoutine } from './share.js';
+import { mountDeloadToggle } from '../deload.js';
 
 let weekData = null;
 
@@ -20,6 +21,7 @@ export function render() {
         </div>
         <div class="section-subtitle">${t('ConfigureWeekly')}</div>
         <div id="routines-share-wrap"></div>
+        <div id="routines-deload" class="deload-wrap"></div>
         <div id="routines-list">
           ${skeleton('list')}
         </div>
@@ -173,6 +175,7 @@ function renderDays(container) {
       ? `<button id="share-routine-btn" class="btn btn-outline btn-block routines-share-btn">${icon('share')} ${t('ShareRoutineBtn')}</button>`
       : '';
     document.getElementById('share-routine-btn')?.addEventListener('click', () => startShareRoutine(days));
+    if (anyExercises) mountDeloadToggle(document.getElementById('routines-deload'), { compact: true });
   }
 
   // Event delegation

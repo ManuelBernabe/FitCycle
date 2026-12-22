@@ -6,6 +6,7 @@
 import { t, currentLanguage, exerciseName as exTranslate } from '../l10n.js';
 import { api } from '../api.js';
 import { escapeHtml, showAlert } from '../utils.js';
+import { mountDeloadToggle } from '../deload.js';
 
 const DISMISS_KEY = 'fc_plateau_dismissed';
 const DISMISS_DAYS = 14;
@@ -78,7 +79,7 @@ export async function mountPlateaus(el) {
       <div class="plateau-head">
         <span class="plateau-title">${t('PlateauCardTitle')}</span>
       </div>
-      ${deload ? `<div class="plateau-deload">${t('PlateauDeload')}</div>` : ''}
+      ${deload ? `<div class="plateau-deload">${t('PlateauDeload')}<div id="plateau-deload-btn" class="deload-wrap"></div></div>` : ''}
       ${items.slice(0, 4).map(p => `
         <div class="plateau-item ${p.status}">
           <div class="plateau-item-head">
@@ -89,6 +90,7 @@ export async function mountPlateaus(el) {
           <button type="button" class="plateau-dismiss" data-dismiss="${escapeHtml(p.name)}">${t('PlateauDismiss')}</button>
         </div>`).join('')}
     `;
+    if (deload) mountDeloadToggle(el.querySelector('#plateau-deload-btn'), { compact: true });
   };
   draw();
   el.addEventListener('click', (e) => {

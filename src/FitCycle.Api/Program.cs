@@ -301,6 +301,7 @@ app.MapMeasurementEndpoints();
 app.MapAdminEndpoints(emailSettings);
 app.MapAiEndpoints();
 app.MapShareEndpoints();
+app.MapDeloadEndpoints();
 
 app.MapFallbackToFile("index.html");
 
@@ -317,7 +318,7 @@ record ExerciseInput(int ExerciseId, int Sets, int Reps);
 record UpdateDayRoutineRequest(List<int> MuscleGroupIds, List<RoutineExerciseInput>? Exercises,
     string? CardioType = "", int CardioMinutes = 0, string? AbsExercise = "", int AbsSets = 0, int AbsReps = 0);
 record SaveWorkoutExerciseInput(int ExerciseId, string ExerciseName, int Sets, int Reps, decimal Weight, string MuscleGroupName, string SetDetails = "");
-record SaveWorkoutRequest(DayOfWeek Day, DateTime StartedAt, DateTime CompletedAt, List<SaveWorkoutExerciseInput> Exercises);
+record SaveWorkoutRequest(DayOfWeek Day, DateTime StartedAt, DateTime CompletedAt, List<SaveWorkoutExerciseInput> Exercises, bool Deload = false);
 record SaveExerciseNoteRequest(string ExerciseName, string Note);
 record CopyRoutinesRequest(int SourceUserId, int TargetUserId);
 record SaveTemplateRequest(string Name, string? Description, int SourceUserId);

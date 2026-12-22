@@ -62,6 +62,7 @@ public static class WorkoutEndpoints
                 Day = request.Day,
                 StartedAt = request.StartedAt,
                 CompletedAt = request.CompletedAt,
+                IsDeload = request.Deload,
                 ExerciseLogs = request.Exercises.Select(e => new WorkoutExerciseLog
                 {
                     ExerciseId = e.ExerciseId,
@@ -382,7 +383,7 @@ public static class WorkoutEndpoints
             var now = DateTime.UtcNow;
             var since = now.AddDays(-PlateauWindowDays);
             var logs = db.WorkoutExerciseLogs
-                .Where(l => l.WorkoutSession!.UserId == userId && l.WorkoutSession!.CompletedAt >= since)
+                .Where(l => l.WorkoutSession!.UserId == userId && l.WorkoutSession!.CompletedAt >= since && !l.WorkoutSession.IsDeload)
                 .Select(l => new { l.ExerciseId, l.ExerciseName, l.MuscleGroupName, l.Reps, l.Weight, l.SetDetails, Date = l.WorkoutSession!.CompletedAt })
                 .ToList();
             var found = logs
@@ -461,7 +462,7 @@ public static class WorkoutEndpoints
             var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
             var since = DateTime.UtcNow.AddDays(-180);
             var logs = db.WorkoutExerciseLogs.AsNoTracking()
-                .Where(l => l.WorkoutSession!.UserId == userId && l.WorkoutSession.CompletedAt >= since)
+                .Where(l => l.WorkoutSession!.UserId == userId && l.WorkoutSession.CompletedAt >= since && !l.WorkoutSession.IsDeload)
                 .Select(l => new { l.ExerciseId, l.ExerciseName, l.MuscleGroupName, l.SetDetails, l.Sets, l.Reps, l.Weight, Date = l.WorkoutSession!.CompletedAt })
                 .ToList();
             var recent = logs
@@ -536,7 +537,7 @@ public static class WorkoutEndpoints
 
             // Find the most recent completed workout for this day
             var lastSession = db.WorkoutSessions
-                .Where(w => w.UserId == userId && w.Day == (DayOfWeek)day)
+                .Where(w => w.UserId == userId && w.Day == (DayOfWeek)day && !w.IsDeload)
                 .Include(s => s.ExerciseLogs)
                 .OrderByDescending(s => s.CompletedAt)
                 .FirstOrDefault();
@@ -546,7 +547,7 @@ public static class WorkoutEndpoints
             // exercise from ANY day, by name, so weight prefill and the progression hint work.
             var sameDayNames = lastSession?.ExerciseLogs.Select(l => l.ExerciseName.Trim().ToLower()).ToHashSet() ?? [];
             var latestByExercise = db.WorkoutExerciseLogs
-                .Where(l => l.WorkoutSession!.UserId == userId)
+                .Where(l => l.WorkoutSession!.UserId == userId && !l.WorkoutSession.IsDeload)
                 .Select(l => new { l.ExerciseId, l.ExerciseName, l.Weight, l.Reps, l.Sets, l.SetDetails, l.WorkoutSession!.CompletedAt })
                 .AsEnumerable()
                 .Where(l => !string.IsNullOrWhiteSpace(l.ExerciseName) && !sameDayNames.Contains(l.ExerciseName.Trim().ToLower()))

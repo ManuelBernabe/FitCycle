@@ -10,6 +10,7 @@ import { calculateStreak, envTag, checkStreakMilestone } from '../utils.js';
 import { APP_VERSION } from '../version.js';
 import { mountGoals, destroyGoals } from './goals.js';
 import { mountPlateaus } from './plateaus.js';
+import { mountDeloadToggle } from '../deload.js';
 import { mountWeekCard } from './week.js';
 
 // Small line icons (stroke = currentColor) so they follow the theme, unlike emoji.
@@ -41,6 +42,8 @@ export function render() {
         <button id="home-discard-workout" class="btn btn-block home-discard-btn">${t('DiscardWorkout')}</button>` : ''}
 
         <div id="home-today" class="today-card">${skeleton('row')}</div>
+
+        <div id="home-deload" class="deload-wrap"></div>
 
         <div id="home-week" class="week-card"></div>
 
@@ -102,6 +105,10 @@ export async function mount() {
 
   const [routines, workouts] = await Promise.all([routinesP, workoutsP]);
   renderToday(routines, workouts || []);
+  // Deload toggle under Today, only once there's a routine to lighten.
+  if (dayList(routines || []).some(d => exercisesOf(d).length > 0)) {
+    mountDeloadToggle(document.getElementById('home-deload'), { compact: false });
+  }
   renderQuickStats(workouts);
 
   try {

@@ -537,6 +537,9 @@ namespace FitCycle.Infrastructure.Migrations
                     b.Property<int>("Day")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsDeload")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("TEXT");
 
@@ -668,6 +671,31 @@ namespace FitCycle.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("DayMuscleGroups");
+                });
+
+            modelBuilder.Entity("FitCycle.Infrastructure.Entities.DeloadWeekEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("WeekStart")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "WeekStart")
+                        .IsUnique();
+
+                    b.ToTable("DeloadWeeks");
                 });
 
             modelBuilder.Entity("FitCycle.Infrastructure.Entities.GoalEntity", b =>
