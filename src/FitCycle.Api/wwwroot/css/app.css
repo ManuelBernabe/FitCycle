@@ -3105,3 +3105,42 @@ html.dark .hold-btn.hold { background: #04110F; }
 .bw-slot { text-align: center; margin-top: 6px; }
 .bw-chip { border: 1px solid var(--primary-light); background: var(--primary-faint); color: var(--primary); border-radius: 14px; padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .bw-chip.missing { border-style: dashed; background: transparent; }
+
+/* ===== Animated exercise demos (two frames cross-fading) ===== */
+.ex-anim { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fff; }
+.ex-anim img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ex-anim .ex-anim-f1 { opacity: 0; animation: exAnimFrame 2.6s ease-in-out infinite; }
+@keyframes exAnimFrame { 0%, 36% { opacity: 0; } 50%, 86% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ex-anim .ex-anim-f1 { animation-duration: 6s; } }
+.workout-exercise-image .ex-anim, .ex-img-thumb .ex-anim { border-radius: inherit; }
+.workout-exercise-image .ex-anim::after {
+  content: '\25B6'; position: absolute; right: 5px; bottom: 5px; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center;
+}
+.ex-demo { max-width: 460px !important; }
+.ex-demo-title { font-weight: 700; font-size: 17px; text-align: center; margin-bottom: 10px; }
+.ex-demo-stage { position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--border, #e5e5e5); }
+.ex-demo-stage.slow .ex-anim-f1, .ex-demo-stage.slow .ex-demo-phase span { animation-duration: 5.2s; }
+.ex-demo-still img { width: 100%; height: 100%; object-fit: contain; }
+.ex-demo-none { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-light); font-size: 14px; padding: 16px; text-align: center; }
+.ex-demo-phase { position: absolute; left: 8px; top: 8px; }
+.ex-demo-phase span { position: absolute; white-space: nowrap; background: rgba(0,0,0,.62); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.ex-demo-phase .p0 { animation: exAnimLabel0 2.6s ease-in-out infinite; }
+.ex-demo-phase .p1 { opacity: 0; animation: exAnimFrame 2.6s ease-in-out infinite; }
+@keyframes exAnimLabel0 { 0%, 36% { opacity: 1; } 50%, 86% { opacity: 0; } 100% { opacity: 1; } }
+.ex-demo-hint { font-size: 12px; color: var(--text-light); text-align: center; margin: 8px 0 2px; }
+.ex-demo-label { font-size: 12px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 6px; }
+.ex-demo-muscles { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-demo-mus { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--primary-faint, #eef); color: var(--text); }
+.ex-demo-mus.main { background: var(--primary); color: #fff; font-weight: 600; }
+.ex-demo-meta { font-size: 12px; color: var(--text-light); margin-top: 10px; }
+.ex-demo-actions { display: flex; gap: 8px; margin-top: 16px; }
+.ex-demo-actions .btn { flex: 1; padding-left: 6px; padding-right: 6px; }
+.ex-thumb { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: #fff; font-size: 18px; }
+.picker-row { flex-direction: row !important; align-items: center !important; gap: 10px !important; }
+.picker-thumb { width: 44px; height: 44px; border: 1px solid var(--border-light); }
+.picker-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+/* Demo frames are 3:2 — give the workout picture that shape instead of a square. */
+.workout-exercise-image:has(.ex-anim) { width: 156px; height: 104px; border: 1px solid var(--border-light); }
+@media (min-width: 768px) { .workout-exercise-image:has(.ex-anim) { width: 210px; height: 140px; } }
+@media (min-width: 1024px) and (orientation: landscape) { .wk-col-info .workout-exercise-image:has(.ex-anim) { width: 300px; height: 200px; } }

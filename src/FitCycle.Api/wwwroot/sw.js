@@ -1,4 +1,4 @@
-const CACHE = 'fitcycle-v170';
+const CACHE = 'fitcycle-v171';
 // v2: bumped so every client drops the stale-while-revalidate copies of
 // /workouts/last-weights/* that were hiding freshly saved weights (v1.4.5 fix).
 const API_CACHE = 'fitcycle-api-v2';
@@ -10,7 +10,7 @@ const SHELL = ['/', '/css/app.css', '/js/app.js', '/js/api.js', '/js/auth.js', '
   '/js/pages/login.js', '/js/pages/home.js', '/js/pages/routines.js', '/js/pages/editday.js', '/js/pages/workout.js',
   '/js/pages/summary.js', '/js/pages/stats.js', '/js/pages/account.js', '/js/pages/measurements.js',
   '/js/pages/templates.js', '/js/pages/admin.js', '/js/pages/tutorial.js', '/js/pages/ai.js',
-  '/js/pages/calendar.js', '/js/pages/onboarding.js', '/js/pages/progress-photos.js', '/js/push.js', '/js/pages/goals.js', '/js/pages/heatmap.js', '/js/share-card.js', '/js/icons.js', '/js/pages/onerm.js', '/js/pages/import-history.js', '/js/pages/plateaus.js', '/js/pages/share.js', '/js/pages/week.js', '/js/pages/exercise-picker.js', '/js/deload.js',
+  '/js/pages/calendar.js', '/js/pages/onboarding.js', '/js/pages/progress-photos.js', '/js/push.js', '/js/pages/goals.js', '/js/pages/heatmap.js', '/js/share-card.js', '/js/icons.js', '/js/exercise-anim.js', '/js/exercise-anim-data.js', '/js/pages/onerm.js', '/js/pages/import-history.js', '/js/pages/plateaus.js', '/js/pages/share.js', '/js/pages/week.js', '/js/pages/exercise-picker.js', '/js/deload.js',
   '/fonts/space-grotesk-latin.woff2', '/icons/icon-192.svg'];
 
 // GET API paths to cache for offline reading

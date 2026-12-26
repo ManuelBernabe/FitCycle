@@ -7,6 +7,7 @@
 import { t, currentLanguage, exerciseName as exTranslate, muscleGroup } from '../l10n.js';
 import { api } from '../api.js';
 import { escapeHtml, isTimedSet, fmtSecs } from '../utils.js';
+import { exerciseMediaHtml } from '../exercise-anim.js';
 
 let cache = null; // { at, promise }
 
@@ -100,8 +101,11 @@ export function pickExercise(opts = {}) {
       function rows(list) {
         return list.map(e => `
           <button type="button" class="picker-row" data-id="${e.id}">
-            <span class="picker-row-name">${escapeHtml(exTranslate(e.name))}</span>
-            <span class="picker-row-sub">${escapeHtml(muscleGroup(e.groupName))}${e.recent ? ` · ${escapeHtml(lastLabel(e.recent))}` : ''}</span>
+            <span class="ex-thumb picker-thumb">${exerciseMediaHtml(e.name, e.imageUrl, { onErrorJs: "this.onerror=null;this.closest('.ex-thumb').innerHTML='&#127947;&#65039;'" }) || '&#127947;'}</span>
+            <span class="picker-row-text">
+              <span class="picker-row-name">${escapeHtml(exTranslate(e.name))}</span>
+              <span class="picker-row-sub">${escapeHtml(muscleGroup(e.groupName))}${e.recent ? ` · ${escapeHtml(lastLabel(e.recent))}` : ''}</span>
+            </span>
           </button>`).join('');
       }
 

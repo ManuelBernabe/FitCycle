@@ -10,6 +10,7 @@ import { pickExercise, askSwapScope, lastSetsOf, invalidatePickerCache } from '.
 import { getDeload, deloadWeight, deloadSets } from '../deload.js';
 import { isBodyweightExercise, setLoad, showPrompt } from '../utils.js';
 import { icon as lineIcon } from '../icons.js';
+import { exerciseMediaHtml, showExerciseDemo } from '../exercise-anim.js';
 import { scheduleRestPush, cancelRestPush, isRestPushOn, pushSupport, enableRestPush } from '../push.js';
 
 let dayNum = 0;
@@ -514,6 +515,10 @@ function renderExercise() {
   const exName = exTranslate(ex.exerciseName || ex.ExerciseName || ex.name || ex.Name || '');
   const exMuscle = ex.muscleGroupName || ex.MuscleGroupName || '';
   const exImage = ex.imageUrl || ex.ImageUrl || '';
+  const exMedia = exerciseMediaHtml(rawExName(ex), exImage, {
+    alt: exName, lazy: false,
+    onErrorJs: "this.onerror=null;var w=this.closest('.workout-exercise-image');w.querySelector('.workout-img-placeholder').style.display='flex';(this.closest('.ex-anim')||this).style.display='none';",
+  });
   const totalSets = ex.setDetails.length;
   const currentSetData = ex.setDetails[currentSet] || { reps: 12, weight: 0, tempoPos: 0, tempoNeg: 0, grip: '' };
   const timed = isTimedSet(currentSetData);
@@ -600,12 +605,9 @@ function renderExercise() {
       <div class="card workout-exercise">
         <div class="wk-col-info">
         <div style="display:flex;align-items:center;gap:12px;text-align:left;margin-bottom:6px;">
-          <div id="workout-exercise-image" class="workout-exercise-image" style="margin:0;flex-shrink:0;cursor:pointer;position:relative;" title="${t('ChangeImage')}">
-            ${exImage
-              ? `<img src="${exImage}" alt="${escapeHtml(exName)}" onerror="this.onerror=null;this.parentElement.querySelector('.workout-img-placeholder').style.display='flex';this.style.display='none';">`
-              : ''
-            }
-            <div class="workout-img-placeholder" style="display:${exImage ? 'none' : 'flex'};align-items:center;justify-content:center;width:100%;height:100%;font-size:40px;opacity:0.3;">&#128247;</div>
+          <div id="workout-exercise-image" class="workout-exercise-image" style="margin:0;flex-shrink:0;cursor:pointer;position:relative;" title="${t('DemoHowTo')}">
+            ${exMedia}
+            <div class="workout-img-placeholder" style="display:${exMedia ? 'none' : 'flex'};align-items:center;justify-content:center;width:100%;height:100%;font-size:40px;opacity:0.3;">&#128247;</div>
           </div>
           <div style="min-width:0;flex:1;">
             <div style="font-size:12px;color:var(--primary);font-weight:600;">${t('ExerciseProgress', currentIndex + 1, exercises.length)}</div>
@@ -860,7 +862,15 @@ function renderExercise() {
 
   document.getElementById('workout-switch-partner')?.addEventListener('click', () => switchSupersetPartner());
 
-  document.getElementById('workout-exercise-image')?.addEventListener('click', () => pickAndUploadExerciseImage());
+  document.getElementById('workout-exercise-image')?.addEventListener('click', () => {
+    const cur = exercises[currentIndex];
+    showExerciseDemo({
+      name: rawExName(cur),
+      title: exTranslate(rawExName(cur)),
+      imageUrl: cur.imageUrl || cur.ImageUrl || '',
+      onChangeImage: () => pickAndUploadExerciseImage(),
+    });
+  });
 
   document.getElementById('prefill-dismiss')?.addEventListener('click', () => {
     prefillSource = null;

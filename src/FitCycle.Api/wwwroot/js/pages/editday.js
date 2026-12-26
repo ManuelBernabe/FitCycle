@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { getSuggestions, clearCache } from '../exercises.js';
 import { escapeHtml, showConfirm, showPrompt, showAlert, isTimedSet, fmtSecs } from '../utils.js';
 import { icon } from '../icons.js';
+import { exerciseMediaHtml } from '../exercise-anim.js';
 
 let dayNum = 0;
 let allMuscleGroups = [];
@@ -312,18 +313,24 @@ function buildUI() {
   attachEvents(container);
 }
 
+/** Small list thumbnail: animated demo, else the stored photo, else a dumbbell. */
+function thumbHtml(name, imageUrl, size) {
+  const media = exerciseMediaHtml(name, imageUrl, { onErrorJs: "this.onerror=null;this.closest('.ex-thumb').innerHTML='&#127947;&#65039;'" });
+  return `<span class="ex-thumb" style="width:${size}px;height:${size}px;">${media || '&#127947;'}</span>`;
+}
+
 function buildExerciseRows(group, gi) {
   return group.exercises.map((ex, ei) => {
     const checkedAttr = ex.isSelected ? 'checked' : '';
     // Image thumbnail acts as an upload button. Click → file picker → POST /exercises/{id}/image.
-    const imgInner = ex.imageUrl
-      ? `<img src="${ex.imageUrl}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:4px;" onerror="this.onerror=null;this.style.display='none';this.parentElement.querySelector('.ex-img-placeholder').style.display='flex';">`
-      : '';
+    const imgInner = exerciseMediaHtml(ex.name, ex.imageUrl, {
+      onErrorJs: "this.onerror=null;var w=this.closest('.ex-img-thumb');(this.closest('.ex-anim')||this).style.display='none';w.querySelector('.ex-img-placeholder').style.display='flex';",
+    });
     const imgHtml = `
       <div class="ex-img-thumb btn-upload-image" data-gi="${gi}" data-ei="${ei}" title="${t('ChangeImage')}"
            style="position:relative;width:36px;height:36px;border-radius:4px;background:var(--primary-faint);flex-shrink:0;cursor:pointer;overflow:hidden;">
         ${imgInner}
-        <span class="ex-img-placeholder" style="display:${ex.imageUrl ? 'none' : 'flex'};position:absolute;inset:0;align-items:center;justify-content:center;font-size:16px;color:var(--primary);">&#128247;</span>
+        <span class="ex-img-placeholder" style="display:${imgInner ? 'none' : 'flex'};position:absolute;inset:0;align-items:center;justify-content:center;font-size:16px;color:var(--primary);">&#128247;</span>
       </div>
     `;
 
@@ -543,7 +550,7 @@ function showSupersetModal(sourceGi, sourceEi) {
     ? candidates.map((c, i) => `
         <div class="exercise-row" style="cursor:pointer;padding:10px;border-bottom:1px solid var(--border-light);" data-idx="${i}">
           <div style="display:flex;align-items:center;gap:8px;">
-            ${c.imageUrl ? `<img src="${c.imageUrl}" alt="" loading="lazy" decoding="async" style="width:36px;height:36px;object-fit:cover;border-radius:4px;" onerror="this.onerror=null;this.parentElement.innerHTML='&#127947;&#65039;'">` : '<span style="font-size:18px;">&#127947;</span>'}
+            ${thumbHtml(c.name, c.imageUrl, 36)}
             <div style="flex:1;">
               <div style="font-size:14px;font-weight:600;">${escapeHtml(exTranslate(c.name))}</div>
               <div style="font-size:11px;color:var(--text-muted);">${c.mgName}</div>
@@ -986,7 +993,7 @@ function showSuggestionModal(group, displayName, suggestions) {
   const suggestionItems = suggestions.map((s, i) => `
     <div class="exercise-row" style="cursor:pointer;padding:8px;" data-idx="${i}">
       <div class="exercise-img">
-        ${s.imageUrl ? `<img src="${s.imageUrl}" alt="" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:4px;" onerror="this.onerror=null;this.parentElement.innerHTML='&#127947;&#65039;'">` : '&#127947;'}
+        ${thumbHtml(s.name, s.imageUrl, 40)}
       </div>
       <div class="exercise-info">
         <div class="exercise-name">${escapeHtml(exTranslate(s.name))}</div>
