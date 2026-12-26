@@ -1,7 +1,8 @@
 // FitCycle — animated exercise demos.
 // Each known exercise has two frames (start / end position) that cross-fade in a loop,
-// so the movement reads at a glance. Exercises without a demo keep their stored photo,
-// and a photo the user uploaded (/uploads/…) always wins over the demo.
+// so the movement reads at a glance. The demo replaces any stored photo, even one the
+// user uploaded (/uploads/…): that one stays reachable from the demo sheet ("Ver mi foto").
+// Exercises without a demo keep their stored photo.
 
 import { t } from './l10n.js';
 import { escapeHtml } from './utils.js';
@@ -118,9 +119,9 @@ function isCustomUpload(url) {
   return typeof url === 'string' && url.startsWith('/uploads/');
 }
 
-/** True when this exercise will show an animated demo (not a user's own photo). */
-export function hasAnim(name, imageUrl) {
-  return !isCustomUpload(imageUrl) && !!animFor(name);
+/** True when this exercise shows an animated demo. */
+export function hasAnim(name) {
+  return !!animFor(name);
 }
 
 /**
@@ -135,7 +136,7 @@ export function exerciseMediaHtml(name, imageUrl, opts = {}) {
   const alt = escapeHtml(opts.alt || '');
   const lazy = opts.lazy === false ? '' : ' loading="lazy" decoding="async"';
   const onErr = opts.onErrorJs ? ` onerror="${opts.onErrorJs}"` : '';
-  const anim = isCustomUpload(imageUrl) ? null : animFor(name);
+  const anim = animFor(name);
   if (anim) {
     return `<div class="ex-anim" aria-label="${alt}">`
       + `<img class="ex-anim-f0" src="${anim.f0}" alt="${alt}"${lazy}${onErr}>`
@@ -152,7 +153,9 @@ export function exerciseMediaHtml(name, imageUrl, opts = {}) {
  * @param {{name: string, title?: string, imageUrl?: string, onChangeImage?: () => void}} p
  */
 export function showExerciseDemo({ name, title, imageUrl = '', onChangeImage = null }) {
-  const anim = isCustomUpload(imageUrl) ? null : animFor(name);
+  const anim = animFor(name);
+  // The user's own photo, shadowed by the demo, can still be shown on request.
+  const ownPhoto = anim && isCustomUpload(imageUrl);
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay modal-centered';
   overlay.style.zIndex = '200';
@@ -182,12 +185,13 @@ export function showExerciseDemo({ name, title, imageUrl = '', onChangeImage = n
     <div class="modal-content ex-demo">
       <div class="ex-demo-title">${escapeHtml(title || name)}</div>
       ${stage}
+      ${ownPhoto ? `<button type="button" class="ex-demo-own" id="ex-demo-own">${t('DemoOwnPhoto')}</button>` : ''}
       ${anim ? `<div class="ex-demo-hint">${t('DemoHint')}</div>` : ''}
       ${muscles ? `<div class="ex-demo-label">${t('DemoMuscles')}</div><div class="ex-demo-muscles">${muscles}</div>` : ''}
       ${meta ? `<div class="ex-demo-meta">${escapeHtml(meta)}</div>` : ''}
       <div class="ex-demo-actions">
         ${anim ? `<button class="btn btn-outline" id="ex-demo-slow">${t('DemoSlow')}</button>` : ''}
-        ${onChangeImage ? `<button class="btn btn-outline" id="ex-demo-photo">${t('ChangeImage')}</button>` : ''}
+        ${onChangeImage && !anim ? `<button class="btn btn-outline" id="ex-demo-photo">${t('ChangeImage')}</button>` : ''}
         <button class="btn btn-primary" id="ex-demo-close">${t('Close')}</button>
       </div>
     </div>`;
@@ -197,6 +201,20 @@ export function showExerciseDemo({ name, title, imageUrl = '', onChangeImage = n
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
   overlay.querySelector('#ex-demo-close').addEventListener('click', close);
   overlay.querySelector('#ex-demo-photo')?.addEventListener('click', () => { close(); onChangeImage(); });
+  const ownBtn = overlay.querySelector('#ex-demo-own');
+  ownBtn?.addEventListener('click', () => {
+    const stageEl = overlay.querySelector('.ex-demo-stage');
+    const showing = stageEl.classList.toggle('own');
+    let img = stageEl.querySelector('.ex-demo-ownimg');
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'ex-demo-ownimg';
+      img.alt = '';
+      img.src = imageUrl;
+      stageEl.appendChild(img);
+    }
+    ownBtn.textContent = showing ? t('DemoShowAnim') : t('DemoOwnPhoto');
+  });
   const slowBtn = overlay.querySelector('#ex-demo-slow');
   slowBtn?.addEventListener('click', () => {
     const slow = overlay.querySelector('.ex-demo-stage').classList.toggle('slow');

@@ -757,6 +757,8 @@ const Strings = {
   DemoSlow:    { es: 'Más lento', en: 'Slower', fr: 'Plus lent' },
   DemoNormal:  { es: 'Velocidad normal', en: 'Normal speed', fr: 'Vitesse normale' },
   DemoNone:    { es: 'Este ejercicio todavía no tiene animación.', en: 'This exercise has no animation yet.', fr: "Cet exercice n'a pas encore d'animation." },
+  DemoOwnPhoto: { es: 'Ver mi foto', en: 'Show my photo', fr: 'Voir ma photo' },
+  DemoShowAnim: { es: 'Ver la animación', en: 'Show the animation', fr: "Voir l'animation" },
   DemoHowTo:   { es: 'Cómo se hace', en: 'How to do it', fr: 'Comment le faire' },
   Mus_chest:       { es: 'Pecho', en: 'Chest', fr: 'Pectoraux' },
   Mus_shoulders:   { es: 'Hombros', en: 'Shoulders', fr: 'Épaules' },
