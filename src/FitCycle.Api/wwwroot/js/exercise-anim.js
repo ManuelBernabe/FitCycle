@@ -14,12 +14,81 @@ export function normName(name) {
     .replace(/[^a-z0-9]+/g, ' ').replace(FILLERS, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Rules see the name with its little words kept («de pie», «en t»), only accents/punctuation folded.
+function ruleKey(name) {
+  return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Keyword rules for free-text names (trainer PDFs: «PRESS PLANO EN BANCO CON MANCUERNAS»). */
+function ruleStem(key) {
+  for (const [re, v] of RULES) {
+    if (re.test(key)) return typeof v === 'function' ? v(key) : v;
+  }
+  return null;
+}
+
 // Longest-first keys for the "contains" fallback ("Press banca agarre cerrado" → Press banca).
 let _sortedKeys = null;
 function sortedKeys() {
   if (!_sortedKeys) _sortedKeys = Object.keys(ANIM_NAMES).filter(k => k.length >= 6).sort((a, b) => b.length - a.length);
   return _sortedKeys;
 }
+
+// [regex sobre el nombre normalizado (minúsculas, sin acentos), animación]. Gana la primera.
+// Lo específico va antes que lo genérico (p. ej. «press frances» antes que «press»).
+const RULES = [
+  [/\b(pajaro|pajaros|posterior(es)?|deltoides posterior|aperturas? invers|reverse fly|rear delt)/, (n) => /polea|cable/.test(n) ? 'cable_rear_delt_fly' : /maquina|hammer|hummer|contractor|peck/.test(n) ? 'reverse_machine_flyes' : 'seated_bent-over_rear_delt_raise'],
+  [/\b(menton|upright)/, 'upright_barbell_row'],
+  [/\b(encogimiento|trapecio|shrug)/, (n) => /mancuerna/.test(n) ? 'dumbbell_shrug' : 'barbell_shrug'],
+  [/\bface ?pull/, 'face_pull'],
+  [/\b(lumbar|hiperextension|back extension)/, 'hyperextensions_back_extensions'],
+  [/\b(patada|kickback)\b.*\btriceps|\btriceps\b.*\b(patada|kickback)/, 'tricep_dumbbell_kickback'],
+  [/\b(patada|kickback)/, (n) => /polea|cable/.test(n) ? 'one-legged_cable_kickback' : 'glute_kickback'],
+  [/\bhip ?thrust/, 'barbell_hip_thrust'],
+  [/\bpuente\b|glute bridge/, 'barbell_glute_bridge'],
+  [/\babductor|abduccion/, 'thigh_abductor'],
+  [/\baductor|aduccion/, 'thigh_adductor'],
+  [/\b(femoral|isquio|leg curl|curl (de )?pierna)/, (n) => /sentado|seated/.test(n) ? 'seated_leg_curl' : /\bde pie\b|standing/.test(n) ? 'standing_leg_curl' : 'lying_leg_curls'],
+  [/\b(gemelo|pantorrilla|calf|soleo)/, (n) => /sentado|seated/.test(n) ? 'seated_calf_raise' : /prensa|press/.test(n) ? 'calf_press_on_the_leg_press_machine' : 'standing_calf_raises'],
+  [/\bextension(es)? (de )?(cuadriceps|pierna)|leg extension/, 'leg_extensions'],
+  [/\bpeso muerto|deadlift/, (n) => /sumo/.test(n) ? 'sumo_deadlift' : /rumano|romanian|rigid/.test(n) ? 'romanian_deadlift' : 'barbell_deadlift'],
+  [/\bprensa|leg press/, 'leg_press'],
+  [/\bsentadilla|squat/, (n) => /bulgara|split/.test(n) ? 'split_squat_with_dumbbells' : /hack/.test(n) ? 'hack_squat' : /goblet|copa/.test(n) ? 'goblet_squat' : /sumo/.test(n) ? 'plie_dumbbell_squat' : /multipower|smith|maquina/.test(n) ? 'smith_machine_squat' : /frontal|front/.test(n) ? 'front_barbell_squat' : 'barbell_squat'],
+  [/\bpisada tipo sumo|\bsumo\b/, 'plie_dumbbell_squat'],
+  [/\b(zancada|estocada|lunge)/, 'dumbbell_lunges'],
+  [/\bstep ?up|subida (al|a) (banco|cajon)/, 'dumbbell_step_ups'],
+  [/\b(dominada|pull ?up|chin ?up)/, (n) => /supin|chin/.test(n) ? 'chin-up' : 'pullups'],
+  [/\bjalon\b.*\bcuerda|\bcuerda\b.*\btriceps|\btriceps\b.*\bcuerda/, 'triceps_pushdown_-_rope_attachment'],
+  [/\bjalon|pulldown/, (n) => /nuca/.test(n) ? 'wide-grip_pulldown_behind_the_neck' : /estrech|cerrad|neutr|supin|triangulo/.test(n) ? 'close-grip_front_lat_pulldown' : 'wide-grip_lat_pulldown'],
+  [/\bpull ?over/, (n) => /polea|cable/.test(n) ? 'straight-arm_pulldown' : 'bent-arm_dumbbell_pullover'],
+  [/\bremo\b|\brow\b/, (n) => /\ben t\b|t bar|\bt\b/.test(n) ? 't-bar_row_with_handle' : /polea alta/.test(n) ? 'close-grip_front_lat_pulldown' : /polea|cable|gironda/.test(n) ? 'seated_cable_rows' : /mancuerna|unilateral|dumbbell/.test(n) && !/maquina|hammer|hummer/.test(n) ? 'one-arm_dumbbell_row' : /maquina|hammer|hummer|nautil/.test(n) ? 'leverage_iso_row' : /barra/.test(n) ? 'bent_over_barbell_row' : 'seated_cable_rows'],
+  [/\bfondos?\b|\bdips?\b/, (n) => /maquina/.test(n) ? 'dip_machine' : /banco|bench/.test(n) ? 'bench_dips' : /triceps/.test(n) ? 'dips_-_triceps_version' : 'dips_-_chest_version'],
+  [/\bpress frances|rompecraneos|skull/, 'ez-bar_skullcrusher'],
+  [/\bpress cerrado|close grip bench/, 'close-grip_barbell_bench_press'],
+  [/\btriceps\b|\bextension (con|en|sobre|de) (polea|mancuerna|cabeza|cuerda)/, (n) => /sobre (la )?cabeza|nuca|overhead|tras/.test(n) ? (/polea|cuerda|cable/.test(n) ? 'cable_rope_overhead_triceps_extension' : 'standing_dumbbell_triceps_extension') : /maquina/.test(n) ? 'machine_triceps_extension' : /supin|invers/.test(n) ? 'reverse_grip_triceps_pushdown' : /mancuerna/.test(n) ? 'dumbbell_one-arm_triceps_extension' : 'triceps_pushdown'],
+  [/\b(predicador|scott|preacher)/, (n) => /maquina|machine/.test(n) ? 'machine_preacher_curls' : 'preacher_curl'],
+  [/\b(martillo|hammer curl)/, 'hammer_curls'],
+  [/\bcurl\b|\bbiceps\b/, (n) => /concentrad/.test(n) ? 'concentration_curls' : /inclinad/.test(n) ? (/barra/.test(n) ? 'barbell_curls_lying_against_an_incline' : 'incline_dumbbell_curl') : /arana|spider/.test(n) ? 'spider_curl' : /polea|cable/.test(n) ? 'standing_biceps_cable_curl' : /\bz\b|\bez\b/.test(n) ? 'ez-bar_curl' : /invers|prono/.test(n) ? 'reverse_barbell_curl' : /maquina/.test(n) ? 'machine_bicep_curl' : /barra/.test(n) ? 'barbell_curl' : 'dumbbell_bicep_curl'],
+  [/\b(aperturas?|cruces?|crossover|contractor|pec ?deck|peck|mariposa|fly|flyes)\b/, (n) => /polea|cable/.test(n) ? (/inclinad/.test(n) ? 'incline_cable_flye' : /baja/.test(n) ? 'low_cable_crossover' : 'cable_crossover') : /maquina|contractor|pec ?deck|peck|mariposa/.test(n) ? 'butterfly' : /inclinad/.test(n) ? 'incline_dumbbell_flyes' : 'dumbbell_flyes'],
+  [/\blaterale?s?\b/, (n) => /polea|cable/.test(n) ? 'cable_seated_lateral_raise' : 'side_lateral_raise'],
+  [/\bfrontale?s?\b/, (n) => /polea|cable/.test(n) ? 'front_cable_raise' : /disco/.test(n) ? 'front_plate_raise' : 'front_dumbbell_raise'],
+  [/\barnold/, 'arnold_dumbbell_press'],
+  [/\b(militar|hombro|shoulder press|overhead press|press de pie)/, (n) => /multipower|smith/.test(n) ? 'smith_machine_overhead_shoulder_press' : /maquina|hammer|hummer|nautil/.test(n) ? 'leverage_shoulder_press' : /mancuerna/.test(n) ? 'dumbbell_shoulder_press' : 'standing_military_press'],
+  [/\bpress\b.*\bdeclinad|\bdeclinad.*\bpress/, (n) => /mancuerna/.test(n) ? 'decline_dumbbell_bench_press' : 'decline_barbell_bench_press'],
+  [/\bpress\b.*\binclinad|\binclinad.*\bpress/, (n) => /mancuerna/.test(n) ? 'incline_dumbbell_press' : /multipower|smith/.test(n) ? 'smith_machine_incline_bench_press' : /maquina|hammer|hummer|nautil/.test(n) ? 'leverage_incline_chest_press' : 'barbell_incline_bench_press_-_medium_grip'],
+  [/\bpress\b|\bbanca\b|bench press/, (n) => /mancuerna/.test(n) ? 'dumbbell_bench_press' : /multipower|smith/.test(n) ? 'smith_machine_bench_press' : /maquina|hammer|hummer|nautil/.test(n) ? 'leverage_chest_press' : 'barbell_bench_press_-_medium_grip'],
+  [/\b(flexion(es)?|push ?ups?)\b/, (n) => /diamante|cerrad/.test(n) ? 'push-ups_-_close_triceps_position' : 'pushups'],
+  [/\bplancha lateral|side plank/, 'side_bridge'],
+  [/\bplancha|plank/, 'plank'],
+  [/\belevacion(es)? (de )?piernas?/, (n) => /colgad|barra/.test(n) ? 'hanging_leg_raise' : 'flat_bench_lying_leg_raise'],
+  [/\bcrunch|abdominal|encogimiento abdominal/, (n) => /polea|cable|rodillas/.test(n) ? 'cable_crunch' : /bici/.test(n) ? 'air_bike' : 'crunches'],
+  [/\brueda|ab wheel|rollout/, 'ab_roller'],
+  [/\b(russian|giro ruso|giros rusos)/, 'russian_twist'],
+  [/\b(mountain|escalador)/, 'mountain_climbers'],
+  [/\brotacion externa|external rotation/, 'external_rotation_with_cable'],
+  [/\bleñador|lenador|woodchop|wood chop/, 'standing_cable_wood_chop'],
+];
 
 const _cache = new Map();
 
@@ -28,17 +97,18 @@ export function animFor(name) {
   const key = normName(name);
   if (!key) return null;
   if (_cache.has(key)) return _cache.get(key);
-  let idx = ANIM_NAMES[key];
-  if (idx === undefined) {
+  // 1. exact catalog name / alias / translation  2. movement keywords  3. contains a catalog name
+  let stem = ANIM_NAMES[key] || ruleStem(ruleKey(name));
+  if (!stem) {
     const padded = ` ${key} `;
     const hit = sortedKeys().find(k => padded.includes(` ${k} `));
-    if (hit) idx = ANIM_NAMES[hit];
+    if (hit) stem = ANIM_NAMES[hit];
   }
-  const info = idx === undefined ? null : ANIM_INFO[idx];
+  const info = stem ? ANIM_INFO[stem] : null;
   const res = info ? {
-    f0: `/img/ex/${info[0]}_0.jpg`,
-    f1: `/img/ex/${info[0]}_1.jpg`,
-    primary: info[1], secondary: info[2], equipment: info[3], level: info[4],
+    f0: `/img/ex/${stem}_0.jpg`,
+    f1: `/img/ex/${stem}_1.jpg`,
+    primary: info[0], secondary: info[1], equipment: info[2], level: info[3],
   } : null;
   _cache.set(key, res);
   return res;
